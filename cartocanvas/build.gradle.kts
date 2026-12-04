@@ -74,6 +74,11 @@ kotlin {
                 api(libs.compose.runtime)
                 api(libs.compose.foundation)
                 api(libs.compose.material3)
+
+                implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
+                implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+                implementation("io.ktor:ktor-client-core:3.6.2")
+                implementation("io.ktor:ktor-client-engine-defaults:3.6.2")
             }
         }
 
