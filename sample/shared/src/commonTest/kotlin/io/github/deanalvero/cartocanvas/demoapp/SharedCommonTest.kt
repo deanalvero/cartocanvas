@@ -1,0 +1,12 @@
+package io.github.deanalvero.cartocanvas.demoapp
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class SharedCommonTest {
+
+    @Test
+    fun example() {
+        assertEquals(3, 1 + 2)
+    }
+}
