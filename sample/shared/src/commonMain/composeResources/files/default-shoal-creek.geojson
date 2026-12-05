@@ -1,0 +1,54 @@
+{
+  "type": "FeatureCollection",
+  "name": "7800 Shoal Creek Blvd default scene",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "shoal-cube-01",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-97.7423043, 30.3602697]
+      },
+      "properties": {
+        "shapeType": "CUBE",
+        "widthMeters": 24.0,
+        "depthMeters": 20.0,
+        "heightMeters": 16.0,
+        "rotationDegrees": 0.0,
+        "colorHex": "#2563EB"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shoal-cube-02",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-97.74210, 30.3602697]
+      },
+      "properties": {
+        "shapeType": "CUBE",
+        "widthMeters": 20.0,
+        "depthMeters": 20.0,
+        "heightMeters": 12.0,
+        "rotationDegrees": 15.0,
+        "colorHex": "#0F9D78"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shoal-pyramid-01",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-97.7423043, 30.36043]
+      },
+      "properties": {
+        "shapeType": "PYRAMID",
+        "widthMeters": 20.0,
+        "depthMeters": 20.0,
+        "heightMeters": 18.0,
+        "rotationDegrees": 0.0,
+        "colorHex": "#EA8A22"
+      }
+    }
+  ]
+}

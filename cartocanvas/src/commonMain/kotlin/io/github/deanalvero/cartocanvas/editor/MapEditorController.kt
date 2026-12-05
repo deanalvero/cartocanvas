@@ -2,7 +2,6 @@ package io.github.deanalvero.cartocanvas.editor
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
-import io.github.deanalvero.cartocanvas.DEFAULT_MAP_CENTER
 import io.github.deanalvero.cartocanvas.EARTH_CIRCUMFERENCE
 import io.github.deanalvero.cartocanvas.EditorSnapshot
 import io.github.deanalvero.cartocanvas.GeoCoordinate
@@ -15,20 +14,15 @@ import io.github.deanalvero.cartocanvas.TILE_SIZE
 import io.github.deanalvero.cartocanvas.WebMercator
 import io.github.deanalvero.cartocanvas.WorldPoint
 import io.github.deanalvero.cartocanvas.normalizeDegrees
-import io.github.deanalvero.cartocanvas.readStoredProject
 import io.github.deanalvero.cartocanvas.visibleTiles
-import io.github.deanalvero.cartocanvas.writeStoredProject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.serialization.json.Json
 import kotlin.collections.plus
 import kotlin.math.PI
 import kotlin.math.abs
@@ -38,67 +32,53 @@ import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.random.Random
 
-class MapEditorController {
+class MapEditorController(
+    initialSnapshot: EditorSnapshot = EditorSnapshot(),
+    editable: Boolean = true,
+    private val onSnapshotChanged: (EditorSnapshot) -> Unit = {},
+    tileRepository: OsmTileRepository? = null
+) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val json = Json {
-        ignoreUnknownKeys = true
-        encodeDefaults = true
-    }
-    private val tileRepository = OsmTileRepository()
-    private val _snapshot = MutableStateFlow(EditorSnapshot())
+    private val ownsTileRepository = tileRepository == null
+    private val activeTileRepository: OsmTileRepository = tileRepository ?: OsmTileRepository()
+    private val _snapshot = MutableStateFlow(
+        if (editable) initialSnapshot else initialSnapshot.copy(
+            selectedId = null,
+            tool = MapTool.NAVIGATE
+        )
+    )
+    var editable: Boolean = editable
+        private set
     val snapshot: StateFlow<EditorSnapshot> = _snapshot.asStateFlow()
-    val tileImages = tileRepository.images
+    val tileImages = activeTileRepository.images
 
     private var dragShapeId: String? = null
-    private var saveJob: Job? = null
     private var lastViewport: IntSize = IntSize.Zero
 
     fun updateViewport(viewport: IntSize) {
         lastViewport = viewport
     }
 
-    fun restore() {
-        scope.launch {
-            val restored = runCatching {
-                readStoredProject()?.let { json.decodeFromString<EditorSnapshot>(it) }
-            }.getOrNull()
-            if (restored != null) {
-                val previousSampleDefault = GeoCoordinate(
-                    latitude = 43.6532,
-                    longitude = -79.3832
-                )
-                val wasPreviousDefault =
-                    abs(restored.camera.center.latitude - previousSampleDefault.latitude) < 0.000001 &&
-                            abs(restored.camera.center.longitude - previousSampleDefault.longitude) < 0.000001
-
-                _snapshot.value = restored.copy(
-                    camera = restored.camera.copy(
-                        center = if (wasPreviousDefault) DEFAULT_MAP_CENTER else restored.camera.center,
-                        zoom = restored.camera.zoom.coerceIn(2.0, 19.0)
-                    )
-                )
-            }
+    fun setEditable(value: Boolean) {
+        if (editable == value) return
+        editable = value
+        if (!value) {
+            dragShapeId = null
+            _snapshot.value = _snapshot.value.copy(
+                selectedId = null,
+                tool = MapTool.NAVIGATE
+            )
         }
     }
 
     fun requestVisibleTiles(width: Float, height: Float) {
-        tileRepository.requestTiles(visibleTiles(_snapshot.value.camera, width, height))
+        activeTileRepository.requestTiles(visibleTiles(_snapshot.value.camera, width, height))
     }
 
     fun setTool(tool: MapTool) {
+        if (!editable && tool != MapTool.NAVIGATE) return
         dragShapeId = null
         update { it.copy(tool = tool) }
-    }
-
-    fun clearSelection() {
-        dragShapeId = null
-        if (_snapshot.value.selectedId != null) {
-            update { it.copy(selectedId = null) }
-        }
-    }
-
-    fun beginPanDrag() {
-        dragShapeId = null
     }
 
     fun zoomBy(factor: Double) {
@@ -107,13 +87,15 @@ class MapEditorController {
         zoomAround(factor, Offset(viewport.width / 2f, viewport.height / 2f), viewport)
     }
 
-    fun resetCamera() = update { it.copy(camera = MapCameraState()) }
+    fun resetCamera(center: GeoCoordinate = GeoCoordinate(30.3602697, -97.7423043)) =
+        update { it.copy(camera = MapCameraState(center = center)) }
 
     fun onTap(position: Offset, viewport: IntSize) {
         if (viewport.width <= 0 || viewport.height <= 0) return
         val current = _snapshot.value
         when (current.tool) {
             MapTool.ADD_CUBE, MapTool.ADD_CYLINDER, MapTool.ADD_PYRAMID -> {
+                if (!editable) return
                 val type = when (current.tool) {
                     MapTool.ADD_CUBE -> ShapeType.CUBE
                     MapTool.ADD_CYLINDER -> ShapeType.CYLINDER
@@ -140,7 +122,7 @@ class MapEditorController {
 
     fun beginDrag(position: Offset, viewport: IntSize) {
         val current = _snapshot.value
-        val hit = hitTest(position, viewport, current)
+        val hit = if (editable) hitTest(position, viewport, current) else null
         dragShapeId = hit?.id
         if (hit != null && current.selectedId != hit.id) {
             update { it.copy(selectedId = hit.id) }
@@ -181,6 +163,7 @@ class MapEditorController {
         heightDelta: Double = 0.0,
         rotationDelta: Double = 0.0
     ) {
+        if (!editable) return
         val selectedId = _snapshot.value.selectedId ?: return
         update { state ->
             state.copy(shapes = state.shapes.map { shape ->
@@ -195,6 +178,7 @@ class MapEditorController {
     }
 
     fun deleteSelected() {
+        if (!editable) return
         val id = _snapshot.value.selectedId ?: return
         update { it.copy(shapes = it.shapes.filterNot { shape -> shape.id == id }, selectedId = null) }
     }
@@ -223,7 +207,14 @@ class MapEditorController {
             anchorWorld.x - (focal.x - viewport.width / 2.0) / scale,
             anchorWorld.y - (focal.y - viewport.height / 2.0) / scale
         )
-        update { it.copy(camera = MapCameraState(WebMercator.unproject(center, z), newZoom)) }
+        update {
+            it.copy(
+                camera = it.camera.copy(
+                    center = WebMercator.unproject(center, z),
+                    zoom = newZoom
+                )
+            )
+        }
     }
 
     private fun screenToGeo(point: Offset, viewport: IntSize, camera: MapCameraState): GeoCoordinate {
@@ -261,7 +252,7 @@ class MapEditorController {
             val halfD = (shape.depthMeters * ppm / 2.0).toFloat() + 14f
             val height = (shape.heightMeters * ppm * 0.85).toFloat()
             position.x in (center.x - halfW)..(center.x + halfW) &&
-                    position.y in (center.y - halfD - height)..(center.y + halfD)
+                position.y in (center.y - halfD - height)..(center.y + halfD)
         }
     }
 
@@ -274,22 +265,15 @@ class MapEditorController {
     }
 
     private fun update(transform: (EditorSnapshot) -> EditorSnapshot) {
-        _snapshot.value = transform(_snapshot.value)
-        saveDebounced()
-    }
-
-    private fun saveDebounced() {
-        saveJob?.cancel()
-        saveJob = scope.launch {
-            delay(450)
-            runCatching { writeStoredProject(json.encodeToString(_snapshot.value)) }
+        val updated = transform(_snapshot.value)
+        if (updated != _snapshot.value) {
+            _snapshot.value = updated
+            onSnapshotChanged(updated)
         }
     }
 
     fun close() {
-        saveJob?.cancel()
-        runCatching { writeStoredProject(json.encodeToString(_snapshot.value)) }
-        tileRepository.close()
+        if (ownsTileRepository) activeTileRepository.close()
         scope.cancel()
     }
 }

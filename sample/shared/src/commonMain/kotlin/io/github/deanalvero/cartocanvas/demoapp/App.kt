@@ -1,13 +1,12 @@
 package io.github.deanalvero.cartocanvas.demoapp
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.*
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.runtime.Composable
+import io.github.deanalvero.cartocanvas.demoapp.data.MapRepository
 
 @Composable
-@Preview
-fun App() {
+fun App(repository: MapRepository) {
     MaterialTheme {
-        CartoCanvasApp()
+        CartoCanvasApp(repository)
     }
 }

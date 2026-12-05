@@ -109,7 +109,7 @@ fun visibleTiles(
     viewportHeight: Float
 ): Set<TileCoordinate> {
     if (viewportWidth <= 0f || viewportHeight <= 0f) return emptySet()
-    val z = floor(camera.zoom).toInt().coerceIn(2, 19)
+    val z = floor(camera.zoom).toInt().coerceIn(2, 20)
     val scale = 2.0.pow(camera.zoom - z)
     val center = WebMercator.project(camera.center, z)
     val halfWidth = viewportWidth / (2.0 * scale)

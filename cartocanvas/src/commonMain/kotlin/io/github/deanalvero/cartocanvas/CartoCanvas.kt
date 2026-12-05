@@ -37,8 +37,7 @@ import kotlin.math.sin
 @Composable
 fun CartoCanvas(
     controller: MapEditorController,
-    modifier: Modifier = Modifier,
-    editable: Boolean = true
+    modifier: Modifier = Modifier
 ) {
     val snapshot by controller.snapshot.collectAsState()
     val tiles by controller.tileImages.collectAsState()
@@ -56,7 +55,7 @@ fun CartoCanvas(
                     viewport = it
                     controller.updateViewport(it)
                 }
-                .pointerInput(controller, viewport, editable) {
+                .pointerInput(controller, viewport) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val start = down.position
@@ -101,11 +100,7 @@ fun CartoCanvas(
                                     val delta = position - last
                                     if (delta.getDistance() > 0.5f) {
                                         if (!moved && (position - start).getDistance() > viewConfiguration.touchSlop) {
-                                            if (editable) {
-                                                controller.beginDrag(start, viewport)
-                                            } else {
-                                                controller.beginPanDrag()
-                                            }
+                                            controller.beginDrag(start, viewport)
                                             moved = true
                                         }
                                         if (moved) controller.dragBy(delta, viewport)
@@ -116,11 +111,7 @@ fun CartoCanvas(
                             event.changes.forEach { it.consume() }
                         }
 
-                        if (!moved) {
-                            if (editable) controller.onTap(start, viewport)
-                        } else {
-                            controller.endDrag()
-                        }
+                        if (!moved) controller.onTap(start, viewport) else controller.endDrag()
                     }
                 }
         ) {
@@ -159,13 +150,7 @@ fun CartoCanvas(
             }
 
             snapshot.shapes.forEach { shape ->
-                drawShape(
-                    shape = shape,
-                    selected = editable && shape.id == snapshot.selectedId,
-                    camera = snapshot.camera,
-                    viewportWidth = size.width,
-                    viewportHeight = size.height
-                )
+                drawShape(shape, shape.id == snapshot.selectedId, snapshot.camera, size.width, size.height)
             }
         }
 

@@ -33,18 +33,16 @@ data class GeoShape3D(
     val depthMeters: Double = 20.0,
     val heightMeters: Double = 16.0,
     val rotationDegrees: Double = 0.0,
-    val colorHex: String = "#2563EB"
-)
-
-val DEFAULT_MAP_CENTER = GeoCoordinate(
-    latitude = 30.3602142,
-    longitude = -97.7429507
+    val colorHex: String = "#2563EB",
+    val elevationMeters: Double = 0.0
 )
 
 @Serializable
 data class MapCameraState(
-    val center: GeoCoordinate = DEFAULT_MAP_CENTER,
-    val zoom: Double = 16.5
+    val center: GeoCoordinate = GeoCoordinate(30.3602697, -97.7423043),
+    val zoom: Double = 20.0,
+    val bearing: Double = 0.0,
+    val pitch: Double = 0.0
 )
 
 @Serializable
