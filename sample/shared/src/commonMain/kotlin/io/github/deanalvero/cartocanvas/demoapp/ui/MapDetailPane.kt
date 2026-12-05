@@ -1,4 +1,4 @@
-package io.github.deanalvero.cartocanvas.demoapp
+package io.github.deanalvero.cartocanvas.demoapp.ui
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
