@@ -7,14 +7,14 @@
       "id": "shoal-cube-01",
       "geometry": {
         "type": "Point",
-        "coordinates": [-97.7423043, 30.3602697]
+        "coordinates": [-97.741309, 30.359728]
       },
       "properties": {
         "shapeType": "CUBE",
-        "widthMeters": 24.0,
-        "depthMeters": 20.0,
-        "heightMeters": 16.0,
-        "rotationDegrees": 0.0,
+        "widthMeters": 15.0,
+        "depthMeters": 15.0,
+        "heightMeters": 15.0,
+        "rotationDegrees": 18.0,
         "colorHex": "#2563EB"
       }
     },
@@ -23,30 +23,78 @@
       "id": "shoal-cube-02",
       "geometry": {
         "type": "Point",
-        "coordinates": [-97.74210, 30.3602697]
+        "coordinates": [-97.741904, 30.359858]
       },
       "properties": {
         "shapeType": "CUBE",
-        "widthMeters": 20.0,
-        "depthMeters": 20.0,
-        "heightMeters": 12.0,
-        "rotationDegrees": 15.0,
+        "widthMeters": 15.0,
+        "depthMeters": 15.0,
+        "heightMeters": 15.0,
+        "rotationDegrees": 20.0,
         "colorHex": "#0F9D78"
       }
     },
     {
       "type": "Feature",
-      "id": "shoal-pyramid-01",
+      "id": "shoal-cube-03",
       "geometry": {
         "type": "Point",
-        "coordinates": [-97.7423043, 30.36043]
+        "coordinates": [-97.742113, 30.359763]
       },
       "properties": {
-        "shapeType": "PYRAMID",
-        "widthMeters": 20.0,
-        "depthMeters": 20.0,
-        "heightMeters": 18.0,
-        "rotationDegrees": 0.0,
+        "shapeType": "CUBE",
+        "widthMeters": 15.0,
+        "depthMeters": 15.0,
+        "heightMeters": 15.0,
+        "rotationDegrees": 18.0,
+        "colorHex": "#EA8A22"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shoal-cube-04",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-97.742333, 30.360073]
+      },
+      "properties": {
+        "shapeType": "CUBE",
+        "widthMeters": 15.0,
+        "depthMeters": 15.0,
+        "heightMeters": 15.0,
+        "rotationDegrees": 18.0,
+        "colorHex": "#EA8A22"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shoal-cube-05",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-97.742234, 30.360297]
+      },
+      "properties": {
+        "shapeType": "CUBE",
+        "widthMeters": 15.0,
+        "depthMeters": 15.0,
+        "heightMeters": 15.0,
+        "rotationDegrees": 18.0,
+        "colorHex": "#EA8A22"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shoal-cube-06",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-97.742757, 30.360395]
+      },
+      "properties": {
+        "shapeType": "CUBE",
+        "widthMeters": 15.0,
+        "depthMeters": 15.0,
+        "heightMeters": 15.0,
+        "rotationDegrees": 18.0,
         "colorHex": "#EA8A22"
       }
     }

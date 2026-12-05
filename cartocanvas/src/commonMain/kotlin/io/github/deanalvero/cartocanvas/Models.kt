@@ -40,7 +40,7 @@ data class GeoShape3D(
 @Serializable
 data class MapCameraState(
     val center: GeoCoordinate = GeoCoordinate(30.3602697, -97.7423043),
-    val zoom: Double = 20.0,
+    val zoom: Double = 16.5,
     val bearing: Double = 0.0,
     val pitch: Double = 0.0
 )

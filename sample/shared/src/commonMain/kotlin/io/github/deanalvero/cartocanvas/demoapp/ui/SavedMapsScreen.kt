@@ -56,20 +56,11 @@ fun SavedMapsScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text(
-                            text = activeMap?.name ?: "CartoCanvas",
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1
-                        )
-                        if (activeMap == null) {
-                            Text(
-                                text = "Saved maps",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+                    Text(
+                        text = activeMap?.name ?: "CartoCanvas",
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1
+                    )
                 },
                 navigationIcon = {
                     if (showBackButton) {
@@ -199,20 +190,12 @@ private fun SavedMapsListPane(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-            Text("Your maps", style = MaterialTheme.typography.titleLarge)
-            Text(
-                "Choose a map to view it. User maps can be edited.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
         when {
             isLoading -> Box(
                 Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                Text("Loading maps…")
+                Text("Loading maps...")
             }
             maps.isEmpty() -> Box(
                 Modifier.fillMaxSize(),

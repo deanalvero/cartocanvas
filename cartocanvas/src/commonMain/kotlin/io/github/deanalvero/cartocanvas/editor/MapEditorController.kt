@@ -199,8 +199,8 @@ class MapEditorController(
         if (!factor.isFinite() || factor <= 0.0) return
         val current = _snapshot.value
         val anchor = screenToGeo(focal, viewport, current.camera)
-        val newZoom = (current.camera.zoom + ln(factor) / ln(2.0)).coerceIn(2.0, 19.0)
-        val z = floor(newZoom).toInt().coerceIn(2, 19)
+        val newZoom = (current.camera.zoom + ln(factor) / ln(2.0)).coerceIn(MapZoom.MIN, MapZoom.MAX_CAMERA)
+        val z = floor(newZoom).toInt().coerceIn(MapZoom.MIN.toInt(), MapZoom.MAX_TILE)
         val scale = 2.0.pow(newZoom - z)
         val anchorWorld = WebMercator.project(anchor, z)
         val center = WorldPoint(
