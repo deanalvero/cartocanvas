@@ -33,6 +33,8 @@ Identify your app with its own User-Agent (`OsmTileSource` requires one) and do 
 
 ### Running the apps
 
+Try the demo app on your Web browser at [https://deanalvero.github.io/cartocanvas/](https://deanalvero.github.io/cartocanvas/). Alternatively, you can run the Android, iOS, Web and Desktop builds locally by following the instructions below.
+
 Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:
 
 - Android app: `./gradlew :sample:androidApp:assembleDebug`
@@ -49,7 +51,7 @@ Use the run configurations provided by the run widget in your IDE's toolbar. You
 Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
 
 - Android tests: `./gradlew :sample:shared:testAndroidHostTest`
-- Desktop tests: `./gradlew :sample:shared:jvmTest`
+- Desktop tests (including ViewModel lifecycle tests): `./gradlew :sample:shared:jvmTest`
 - Web tests:
   - Wasm target: `./gradlew :sample:shared:wasmJsTest`
   - JS target: `./gradlew :sample:shared:jsTest`

@@ -8,12 +8,9 @@ import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDomainMask
 
 fun MainViewController() = ComposeUIViewController {
-    val repository = remember {
-        createPlatformMapRepository()
-    }
     val tileCacheDirectory = remember {
         (NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true).firstOrNull() as? String)
             ?.let { "$it/cartocanvas-osm-http-cache" }
     }
-    App(repository, tileCacheDirectory)
+    App(repositoryFactory = { createPlatformMapRepository() }, tileCacheDirectory = tileCacheDirectory)
 }

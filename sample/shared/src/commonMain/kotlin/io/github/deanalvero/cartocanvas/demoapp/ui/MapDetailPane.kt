@@ -44,7 +44,7 @@ import io.github.deanalvero.cartocanvas.demoapp.data.DEFAULT_MAP_ZOOM
 import io.github.deanalvero.cartocanvas.demoapp.data.MapDocument
 import io.github.deanalvero.cartocanvas.demoapp.data.SavedMap
 import io.github.deanalvero.cartocanvas.demoapp.data.ShapeKinds
-import io.github.deanalvero.cartocanvas.demoapp.state.MapsStateHolder
+import io.github.deanalvero.cartocanvas.demoapp.state.MapsViewModel
 import io.github.deanalvero.cartocanvas.demoapp.state.MapsUiState
 import io.github.deanalvero.cartocanvas.editor.EditorTool
 import io.github.deanalvero.cartocanvas.editor.ShapeEdit
@@ -64,7 +64,7 @@ import kotlin.random.Random
 internal fun MapDetailPane(
     state: MapsUiState,
     map: SavedMap,
-    stateHolder: MapsStateHolder
+    viewModel: MapsViewModel
 ) {
     val document = state.selectedDocument?.takeIf { it.mapId == map.id }
     when {
@@ -80,7 +80,7 @@ internal fun MapDetailPane(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text("Unable to load ${map.name}")
-                    Button(onClick = { stateHolder.selectMap(map.id) }) {
+                    Button(onClick = { viewModel.selectMap(map.id) }) {
                         Text("Retry")
                     }
                 }
@@ -91,7 +91,7 @@ internal fun MapDetailPane(
                 map = map,
                 initial = document,
                 editing = state.isEditing,
-                stateHolder = stateHolder
+                viewModel = viewModel
             )
         }
     }
@@ -102,7 +102,7 @@ private fun MapCanvasSession(
     map: SavedMap,
     initial: MapDocument,
     editing: Boolean,
-    stateHolder: MapsStateHolder
+    viewModel: MapsViewModel
 ) {
     val canEdit = editing && !map.isDefault
 
@@ -114,10 +114,10 @@ private fun MapCanvasSession(
     LaunchedEffect(camera) {
         snapshotFlow { camera.position }
             .drop(1)
-            .collect { stateHolder.persistDebounced(MapDocument(map.id, it, latestShapes)) }
+            .collect { viewModel.persistDebounced(MapDocument(map.id, it, latestShapes)) }
     }
     DisposableEffect(map.id) {
-        onDispose { stateHolder.persistNow(MapDocument(map.id, camera.position, latestShapes)) }
+        onDispose { viewModel.persistNow(MapDocument(map.id, camera.position, latestShapes)) }
     }
 
     LaunchedEffect(canEdit) {
@@ -130,7 +130,7 @@ private fun MapCanvasSession(
     val onEdit: (ShapeEdit) -> Unit = { edit ->
         val updated = shapes.applying(edit)
         shapes = updated
-        stateHolder.persistNow(MapDocument(map.id, camera.position, updated))
+        viewModel.persistNow(MapDocument(map.id, camera.position, updated))
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -140,7 +140,7 @@ private fun MapCanvasSession(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             contentDescription = "Map of ${map.name}"
         ) {
-            TileLayer(DemoOsmTiles, stateHolder.tileLoader)
+            TileLayer(DemoOsmTiles, viewModel.tileLoader)
             ShapeLayer(shapes = if (canEdit) editor.preview(shapes) else shapes)
             if (canEdit) {
                 ShapeEditorLayer(shapes = shapes, state = editor, onEdit = onEdit, newId = ::newShapeId)

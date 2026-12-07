@@ -1,9 +1,9 @@
 package io.github.deanalvero.cartocanvas.demoapp.state
 
+import androidx.lifecycle.ViewModel
 import io.github.deanalvero.cartocanvas.core.GeoCoordinate
 import io.github.deanalvero.cartocanvas.demoapp.data.LegacySnapshotJson
 import io.github.deanalvero.cartocanvas.demoapp.data.MapRepository
-import io.github.deanalvero.cartocanvas.demoapp.data.SavedMap
 import io.github.deanalvero.cartocanvas.demoapp.data.MapDocument
 import io.github.deanalvero.cartocanvas.tiles.ktor.KtorTileLoader
 import kotlinx.coroutines.CoroutineScope
@@ -21,43 +21,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.launch
 
-data class CreateMapFormState(
-    val name: String = "",
-    val latitude: String = "",
-    val longitude: String = "",
-    val error: String? = null,
-    val isCreating: Boolean = false
-) {
-    val canCreate: Boolean
-        get() {
-            val lat = latitude.toDoubleOrNull()
-            val lon = longitude.toDoubleOrNull()
-            return name.isNotBlank() &&
-                lat != null && lat.isFinite() && lat in -90.0..90.0 &&
-                lon != null && lon.isFinite() && lon in -180.0..180.0 &&
-                !isCreating
-        }
-}
-
-data class MapsUiState(
-    val maps: List<SavedMap> = emptyList(),
-    val selectedMapId: String? = null,
-    val selectedMap: SavedMap? = null,
-    val selectedDocument: MapDocument? = null,
-    val isLoading: Boolean = true,
-    val isDocumentLoading: Boolean = false,
-    val isEditing: Boolean = false,
-    val showCreateMapDialog: Boolean = false,
-    val createMapForm: CreateMapFormState = CreateMapFormState(),
-    val errorMessage: String? = null
-)
-
-class MapsStateHolder(
+class MapsViewModel(
     private val repository: MapRepository,
-    tileCacheDirectory: String? = null
-) {
+    tileCacheDirectory: String? = null,
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    private val cameraSaveDebounceMillis: Long = 450
+) : ViewModel() {
     val tileLoader = KtorTileLoader(cacheDirectory = tileCacheDirectory)
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val _uiState = MutableStateFlow(MapsUiState())
     val uiState: StateFlow<MapsUiState> = _uiState.asStateFlow()
 
@@ -72,6 +42,9 @@ class MapsStateHolder(
     private var selectionGeneration = 0
     private var initialized = false
     private var isClosing = false
+    private var shutdownJob: Job? = null
+
+    val isInitialized: Boolean get() = initialized
 
     init {
         observationJob = scope.launch {
@@ -218,7 +191,7 @@ class MapsStateHolder(
         _uiState.update { it.copy(createMapForm = form.copy(error = null)) }
     }
 
-    fun createMap(onCreated: (String) -> Unit = {}) {
+    fun createMap() {
         if (isClosing) return
         val form = _uiState.value.createMapForm
         if (!form.canCreate) {
@@ -249,7 +222,6 @@ class MapsStateHolder(
                     )
                 }
                 selectMap(map.id)
-                onCreated(map.id)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -266,11 +238,21 @@ class MapsStateHolder(
     }
 
     fun persistDebounced(document: MapDocument) {
-        scheduleSave(document, debounceMillis = 450)
+        scheduleSave(document, debounceMillis = cameraSaveDebounceMillis)
     }
 
     fun persistNow(document: MapDocument) {
+        publishLatest(document)
         scheduleSave(document, debounceMillis = 0)
+    }
+
+    private fun publishLatest(document: MapDocument) {
+        _uiState.update { current ->
+            if (current.selectedMapId == document.mapId &&
+                current.selectedDocument != null &&
+                current.selectedDocument != document
+            ) current.copy(selectedDocument = document) else current
+        }
     }
 
     private fun scheduleSave(
@@ -321,11 +303,15 @@ class MapsStateHolder(
         _uiState.update { it.copy(errorMessage = null) }
     }
 
-    fun close(onClosed: () -> Unit = {}) {
-        if (isClosing) return
+    override fun onCleared() {
+        shutdown()
+    }
+
+    internal fun shutdown(): Job {
+        shutdownJob?.let { return it }
         isClosing = true
         selectionJob?.cancel()
-        scope.launch {
+        val job = scope.launch {
             initializationJob?.join()
             createMapJob?.join()
             selectionJob?.cancelAndJoin()
@@ -358,13 +344,18 @@ class MapsStateHolder(
                     saveMutex.unlock()
                 }
             } finally {
-                tileLoader.close()
                 try {
-                    onClosed()
+                    tileLoader.close()
                 } finally {
-                    scope.cancel()
+                    try {
+                        repository.close()
+                    } finally {
+                        scope.cancel()
+                    }
                 }
             }
         }
+        shutdownJob = job
+        return job
     }
 }

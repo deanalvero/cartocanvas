@@ -7,18 +7,18 @@ import androidx.activity.enableEdgeToEdge
 import io.github.deanalvero.cartocanvas.demoapp.data.createPlatformMapRepository
 
 class MainActivity : ComponentActivity() {
-    private val repository by lazy {
-        createPlatformMapRepository(applicationContext)
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
         val tileCacheDirectory = cacheDir.resolve("osm-http-cache").absolutePath
+        val appContext = applicationContext
 
         setContent {
-            App(repository, tileCacheDirectory)
+            App(
+                repositoryFactory = { createPlatformMapRepository(appContext) },
+                tileCacheDirectory = tileCacheDirectory
+            )
         }
     }
 }

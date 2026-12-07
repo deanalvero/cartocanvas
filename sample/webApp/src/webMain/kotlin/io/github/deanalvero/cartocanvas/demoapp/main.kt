@@ -4,8 +4,7 @@ import androidx.compose.ui.window.ComposeViewport
 import io.github.deanalvero.cartocanvas.demoapp.data.createPlatformMapRepository
 
 fun main() {
-    val repository = createPlatformMapRepository()
     ComposeViewport {
-        App(repository)
+        App(repositoryFactory = { createPlatformMapRepository() })
     }
 }

@@ -1,32 +1,36 @@
 package io.github.deanalvero.cartocanvas.demoapp
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.deanalvero.cartocanvas.demoapp.data.MapRepository
 import io.github.deanalvero.cartocanvas.demoapp.data.readLegacyProjectJson
 import io.github.deanalvero.cartocanvas.demoapp.resources.Res
-import io.github.deanalvero.cartocanvas.demoapp.state.MapsStateHolder
+import io.github.deanalvero.cartocanvas.demoapp.state.MapsViewModel
 import io.github.deanalvero.cartocanvas.demoapp.ui.SavedMapsScreen
 import kotlinx.coroutines.CancellationException
 
 @Composable
-fun CartoCanvasApp(repository: MapRepository, tileCacheDirectory: String? = null) {
-    val stateHolder = remember(repository, tileCacheDirectory) {
-        MapsStateHolder(repository, tileCacheDirectory)
-    }
-    val state by stateHolder.uiState.collectAsState()
+fun CartoCanvasApp(repositoryFactory: () -> MapRepository, tileCacheDirectory: String? = null) {
+    val viewModel = viewModel<MapsViewModel>(
+        factory = viewModelFactory {
+            initializer { MapsViewModel(repositoryFactory(), tileCacheDirectory) }
+        }
+    )
+    val state by viewModel.uiState.collectAsState()
 
-    LaunchedEffect(stateHolder) {
+    LaunchedEffect(viewModel) {
+        if (viewModel.isInitialized) return@LaunchedEffect
         try {
             val defaultGeoJson = Res.readBytes(
                 "files/default-shoal-creek.geojson"
             ).decodeToString()
             val legacyRead = runCatching { readLegacyProjectJson() }
-            stateHolder.initialize(
+            viewModel.initialize(
                 defaultGeoJson = defaultGeoJson,
                 legacySnapshotJson = legacyRead.getOrNull(),
                 legacyStorageReadSucceeded = legacyRead.isSuccess
@@ -34,20 +38,14 @@ fun CartoCanvasApp(repository: MapRepository, tileCacheDirectory: String? = null
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            stateHolder.reportInitializationFailure(
+            viewModel.reportInitializationFailure(
                 error.message ?: "Unable to load the default map asset"
             )
         }
     }
 
-    DisposableEffect(stateHolder, repository) {
-        onDispose {
-            stateHolder.close(onClosed = repository::close)
-        }
-    }
-
     SavedMapsScreen(
         state = state,
-        stateHolder = stateHolder
+        viewModel = viewModel
     )
 }

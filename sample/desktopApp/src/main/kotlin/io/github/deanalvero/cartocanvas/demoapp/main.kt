@@ -11,12 +11,9 @@ fun main() = application {
         onCloseRequest = ::exitApplication,
         title = "CartoCanvas"
     ) {
-        val repository = remember {
-            createPlatformMapRepository()
-        }
         val tileCacheDirectory = remember {
             File(System.getProperty("user.home"), ".cartocanvas/osm-http-cache").absolutePath
         }
-        App(repository, tileCacheDirectory)
+        App(repositoryFactory = { createPlatformMapRepository() }, tileCacheDirectory = tileCacheDirectory)
     }
 }

@@ -33,7 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.deanalvero.cartocanvas.demoapp.data.SavedMap
-import io.github.deanalvero.cartocanvas.demoapp.state.MapsStateHolder
+import io.github.deanalvero.cartocanvas.demoapp.state.MapsViewModel
 import io.github.deanalvero.cartocanvas.demoapp.state.MapsUiState
 import kotlinx.coroutines.launch
 
@@ -41,7 +41,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun SavedMapsScreen(
     state: MapsUiState,
-    stateHolder: MapsStateHolder,
+    viewModel: MapsViewModel,
     modifier: Modifier = Modifier
 ) {
     val navigator = rememberListDetailPaneScaffoldNavigator<String>()
@@ -68,7 +68,7 @@ fun SavedMapsScreen(
                             onClick = {
                                 coroutineScope.launch {
                                     navigator.navigateBack()
-                                    stateHolder.clearSelection()
+                                    viewModel.clearSelection()
                                 }
                             }
                         ) {
@@ -82,7 +82,7 @@ fun SavedMapsScreen(
                 actions = {
                     IconButton(
                         enabled = !state.isLoading,
-                        onClick = stateHolder::showCreateMapDialog
+                        onClick = viewModel::showCreateMapDialog
                     ) {
                         Icon(
                             imageVector = Icons.Filled.AddLocation,
@@ -94,8 +94,8 @@ fun SavedMapsScreen(
                         state.selectedDocument?.mapId == activeMap.id
                     IconButton(
                         onClick = {
-                            if (state.isEditing) stateHolder.finishEditing()
-                            else stateHolder.startEditing()
+                            if (state.isEditing) viewModel.finishEditing()
+                            else viewModel.startEditing()
                         },
                         enabled = canEdit
                     ) {
@@ -128,7 +128,7 @@ fun SavedMapsScreen(
                     selectedMapId = state.selectedMapId,
                     isLoading = state.isLoading,
                     onMapSelected = { map ->
-                        stateHolder.selectMap(map.id)
+                        viewModel.selectMap(map.id)
                         coroutineScope.launch {
                             if (navigator.currentDestination?.contentKey != map.id) {
                                 navigator.navigateTo(
@@ -147,7 +147,7 @@ fun SavedMapsScreen(
                     MapDetailPane(
                         state = state,
                         map = activeMap,
-                        stateHolder = stateHolder
+                        viewModel = viewModel
                     )
                 }
             },
@@ -160,19 +160,19 @@ fun SavedMapsScreen(
     if (state.showCreateMapDialog) {
         CreateMapDialog(
             form = state.createMapForm,
-            onFormChanged = stateHolder::updateCreateMapForm,
-            onDismiss = stateHolder::dismissCreateMapDialog,
-            onCreate = { stateHolder.createMap() }
+            onFormChanged = viewModel::updateCreateMapForm,
+            onDismiss = viewModel::dismissCreateMapDialog,
+            onCreate = { viewModel.createMap() }
         )
     }
 
     state.errorMessage?.let { message ->
         AlertDialog(
-            onDismissRequest = stateHolder::clearError,
+            onDismissRequest = viewModel::clearError,
             title = { Text("CartoCanvas") },
             text = { Text(message) },
             confirmButton = {
-                TextButton(onClick = stateHolder::clearError) { Text("OK") }
+                TextButton(onClick = viewModel::clearError) { Text("OK") }
             }
         )
     }
