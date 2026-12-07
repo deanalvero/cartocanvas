@@ -7,16 +7,16 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import io.github.deanalvero.cartocanvas.demoapp.data.MapRepository
+import io.github.deanalvero.cartocanvas.demoapp.data.readLegacyProjectJson
 import io.github.deanalvero.cartocanvas.demoapp.resources.Res
 import io.github.deanalvero.cartocanvas.demoapp.state.MapsStateHolder
 import io.github.deanalvero.cartocanvas.demoapp.ui.SavedMapsScreen
-import io.github.deanalvero.cartocanvas.readStoredProject
 import kotlinx.coroutines.CancellationException
 
 @Composable
-fun CartoCanvasApp(repository: MapRepository) {
-    val stateHolder = remember(repository) {
-        MapsStateHolder(repository)
+fun CartoCanvasApp(repository: MapRepository, tileCacheDirectory: String? = null) {
+    val stateHolder = remember(repository, tileCacheDirectory) {
+        MapsStateHolder(repository, tileCacheDirectory)
     }
     val state by stateHolder.uiState.collectAsState()
 
@@ -25,7 +25,7 @@ fun CartoCanvasApp(repository: MapRepository) {
             val defaultGeoJson = Res.readBytes(
                 "files/default-shoal-creek.geojson"
             ).decodeToString()
-            val legacyRead = runCatching { readStoredProject() }
+            val legacyRead = runCatching { readLegacyProjectJson() }
             stateHolder.initialize(
                 defaultGeoJson = defaultGeoJson,
                 legacySnapshotJson = legacyRead.getOrNull(),

@@ -1,10 +1,7 @@
 package io.github.deanalvero.cartocanvas.demoapp.data
 
-import io.github.deanalvero.cartocanvas.EditorSnapshot
-import io.github.deanalvero.cartocanvas.GeoCoordinate
-import io.github.deanalvero.cartocanvas.MapCameraState
-import io.github.deanalvero.cartocanvas.ShapeType
-
+import io.github.deanalvero.cartocanvas.core.CameraPosition
+import io.github.deanalvero.cartocanvas.core.GeoCoordinate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,7 +40,7 @@ class InMemoryMapRepository : MapRepository {
 
     override suspend fun initializeDefaultMap(
         geoJson: String,
-        legacySnapshot: EditorSnapshot?,
+        legacySnapshot: LegacySnapshot?,
         legacyStorageReadSucceeded: Boolean
     ) {
         val predefinedShapes = GeoJsonShapeCodec.decodePointShapes(geoJson)
@@ -68,9 +65,9 @@ class InMemoryMapRepository : MapRepository {
             documents[DEFAULT_MAP_ID] = MapDocument(
                 mapId = DEFAULT_MAP_ID,
                 camera = previousDocument?.camera
-                    ?: MapCameraState(
+                    ?: CameraPosition(
                         center = DEFAULT_MAP_CENTER,
-                        zoom = 16.5
+                        zoom = DEFAULT_MAP_ZOOM
                     ),
                 shapes = predefinedShapes
             )
@@ -92,7 +89,7 @@ class InMemoryMapRepository : MapRepository {
     }
 
     private fun migrateLegacySnapshot(
-        snapshot: EditorSnapshot?,
+        snapshot: LegacySnapshot?,
         now: Long
     ) {
 
@@ -143,8 +140,7 @@ class InMemoryMapRepository : MapRepository {
         }
 
         require(
-            center.longitude.isFinite() &&
-                    center.longitude in -180.0..180.0
+            center.longitude.isFinite() && center.longitude in -180.0..180.0
         ) {
             "Invalid longitude"
         }
@@ -166,9 +162,9 @@ class InMemoryMapRepository : MapRepository {
 
         documents[id] = MapDocument(
             mapId = id,
-            camera = MapCameraState(
+            camera = CameraPosition(
                 center = center,
-                zoom = 16.5
+                zoom = DEFAULT_MAP_ZOOM
             ),
             shapes = emptyList()
         )
@@ -180,7 +176,7 @@ class InMemoryMapRepository : MapRepository {
 
     override suspend fun saveCamera(
         mapId: String,
-        camera: MapCameraState
+        camera: CameraPosition
     ) = mutex.withLock {
 
         val document = documents[mapId] ?: return@withLock
@@ -190,41 +186,41 @@ class InMemoryMapRepository : MapRepository {
         )
     }
 
-    override suspend fun saveSnapshot(
-        mapId: String,
-        snapshot: EditorSnapshot
+    override suspend fun saveDocument(
+        document: MapDocument
     ) = mutex.withLock {
 
+        val mapId = document.mapId
         val map = maps[mapId] ?: return@withLock
 
         val existing = documents[mapId]
             ?: return@withLock
 
         if (map.isDefault) {
-            require(existing.shapes == snapshot.shapes) {
+            require(existing.shapes == document.shapes) {
                 "Default map shapes cannot be edited"
             }
 
             documents[mapId] = existing.copy(
-                camera = snapshot.camera
+                camera = document.camera
             )
 
             return@withLock
         }
 
         val contentChanged =
-            existing.shapes != snapshot.shapes
+            existing.shapes != document.shapes
 
         documents[mapId] = MapDocument(
             mapId = mapId,
-            camera = snapshot.camera,
-            shapes = snapshot.shapes.toList()
+            camera = document.camera,
+            shapes = document.shapes.toList()
         )
 
         if (contentChanged) {
             maps[mapId] = map.copy(
                 updatedAtMillis = nowMillis(),
-                shapeCount = snapshot.shapes.size
+                shapeCount = document.shapes.size
             )
 
             publishMaps()

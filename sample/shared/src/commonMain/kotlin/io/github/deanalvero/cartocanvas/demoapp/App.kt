@@ -5,8 +5,8 @@ import androidx.compose.runtime.Composable
 import io.github.deanalvero.cartocanvas.demoapp.data.MapRepository
 
 @Composable
-fun App(repository: MapRepository) {
+fun App(repository: MapRepository, tileCacheDirectory: String? = null) {
     MaterialTheme {
-        CartoCanvasApp(repository)
+        CartoCanvasApp(repository, tileCacheDirectory)
     }
 }

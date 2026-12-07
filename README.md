@@ -1,16 +1,35 @@
-This is a Kotlin Multiplatform project targeting Android, iOS, Web, Desktop (JVM).
+# CartoCanvas
 
-* [/iosApp](./iosApp/iosApp) contains an iOS application. Even if you’re sharing your UI with Compose Multiplatform,
-  you need this entry point for your iOS app. This is also where you should add SwiftUI code for your project.
+A Kotlin Multiplatform map canvas (Android, iOS, Desktop, Web) that draws OpenStreetMap raster tiles and 3D shapes with Compose. Rendering and editing are separate modules, and shapes are an open model: built-in or your own.
 
-* [/shared](./shared/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - [commonMain](./shared/src/commonMain/kotlin) is for code that’s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-    the [iosMain](./shared/src/iosMain/kotlin) folder would be the right place for such calls.
-    Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./shared/src/jvmMain/kotlin)
-    folder is the appropriate location.
+| Module | Depends on | What it is |
+| --- | --- | --- |
+| `:cartocanvas-core` | nothing | Pure Kotlin: `GeoCoordinate`, `CameraPosition`, `MapProjection`, tile math, `Geometry3D` and meshes. No Compose. |
+| `:cartocanvas` | core, Compose | The renderer: `CartoCanvas`, `CameraState`, `TileLayer`, `ShapeLayer`, `ShapeRenderer`. Contains no editing code. |
+| `:cartocanvas-editor` | renderer | Opt-in editing: `ShapeEditorLayer`, `ShapeEditorState`, `ShapeEdit`. |
+| `:cartocanvas-tiles-ktor` | renderer, Ktor | The default `TileLoader` (`KtorTileLoader`). |
+
+A map that only displays things never links the editor:
+
+```kotlin
+val camera = rememberCameraState(CameraPosition(GeoCoordinate(30.36, -97.74), zoom = 16.5))
+
+CartoCanvas(camera, Modifier.fillMaxSize()) {
+    TileLayer(OsmTileSource(userAgent = "MyApp/1.0 (me@example.com)"), tileLoader)
+    ShapeLayer(shapes)                                             // List<Shape3D>, owned by you
+    if (editing) ShapeEditorLayer(shapes, editor, onEdit, newId)   // from :cartocanvas-editor
+}
+```
+
+Custom shapes implement one method (`Geometry3D.createMesh()`), custom looks implement `ShapeRenderer`.
+
+Identify your app with its own User-Agent (`OsmTileSource` requires one) and do not ship a heavily used app on it.
+
+### Library tests
+
+`./gradlew :cartocanvas-core:jvmTest :cartocanvas:jvmTest :cartocanvas-editor:jvmTest :cartocanvas-tiles-ktor:jvmTest`
+
+---
 
 ### Running the apps
 
@@ -37,10 +56,3 @@ Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
 - iOS tests: `./gradlew :sample:shared:iosSimulatorArm64Test`
 
 ---
-
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html),
-[Compose Multiplatform](https://kotlinlang.org/compose-multiplatform/),
-[Kotlin/Wasm](https://kotl.in/wasm/)…
-
-We would appreciate your feedback on Compose/Web and Kotlin/Wasm in the public Slack channel [#compose-web](https://slack-chats.kotlinlang.org/c/compose-web).
-If you face any issues, please report them on [YouTrack](https://youtrack.jetbrains.com/newIssue?project=CMP).

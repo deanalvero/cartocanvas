@@ -1,9 +1,9 @@
 package io.github.deanalvero.cartocanvas.demoapp.data
 
-import io.github.deanalvero.cartocanvas.ShapeType
+import io.github.deanalvero.cartocanvas.core.BoxGeometry
+import io.github.deanalvero.cartocanvas.core.PyramidGeometry
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class DefaultMapSeedTest {
@@ -34,10 +34,10 @@ class DefaultMapSeedTest {
         val shapes = GeoJsonShapeCodec.decodePointShapes(source)
 
         assertEquals(3, shapes.size)
-        assertEquals(2, shapes.count { it.type == ShapeType.CUBE })
-        assertEquals(1, shapes.count { it.type == ShapeType.PYRAMID })
-        assertEquals(-97.7423043, shapes.first().anchor.longitude, 0.0000001)
-        assertEquals(30.3602697, shapes.first().anchor.latitude, 0.0000001)
+        assertEquals(2, shapes.count { it.geometry is BoxGeometry })
+        assertEquals(1, shapes.count { it.geometry is PyramidGeometry })
+        assertEquals(-97.7423043, shapes.first().placement.anchor.longitude, 0.0000001)
+        assertEquals(30.3602697, shapes.first().placement.anchor.latitude, 0.0000001)
     }
 
     @Test
@@ -53,8 +53,8 @@ class DefaultMapSeedTest {
 
         val shape = GeoJsonShapeCodec.decodePointShapes(source).single()
 
-        assertEquals(30.3, shape.anchor.latitude, 0.0000001)
-        assertEquals(-97.7, shape.anchor.longitude, 0.0000001)
+        assertEquals(30.3, shape.placement.anchor.latitude, 0.0000001)
+        assertEquals(-97.7, shape.placement.anchor.longitude, 0.0000001)
     }
 
     @Test

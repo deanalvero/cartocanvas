@@ -1,8 +1,7 @@
 package io.github.deanalvero.cartocanvas.demoapp.data
 
-import io.github.deanalvero.cartocanvas.GeoCoordinate
-import io.github.deanalvero.cartocanvas.GeoShape3D
-import io.github.deanalvero.cartocanvas.ShapeType
+import io.github.deanalvero.cartocanvas.Shape3D
+import io.github.deanalvero.cartocanvas.core.GeoCoordinate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
@@ -12,7 +11,7 @@ import kotlinx.serialization.json.jsonPrimitive
 object GeoJsonShapeCodec {
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun decodePointShapes(source: String): List<GeoShape3D> {
+    fun decodePointShapes(source: String): List<Shape3D> {
         val root = json.parseToJsonElement(source).jsonObject
         require(root["type"]?.jsonPrimitive?.content == "FeatureCollection") {
             "Default GeoJSON must be a FeatureCollection"
@@ -43,12 +42,10 @@ object GeoJsonShapeCodec {
             val id = feature["id"]?.jsonPrimitive?.content
                 ?: properties["id"]?.jsonPrimitive?.content
                 ?: error("GeoJSON feature is missing an id")
-            val shapeType = ShapeType.valueOf(
-                properties["shapeType"]?.jsonPrimitive?.content
-                    ?: error("GeoJSON feature is missing shapeType")
-            )
+            val shapeType = properties["shapeType"]?.jsonPrimitive?.content
+                ?: error("GeoJSON feature is missing shapeType")
 
-            GeoShape3D(
+            shapeOf(
                 id = id,
                 type = shapeType,
                 anchor = GeoCoordinate(latitude, longitude),
@@ -56,7 +53,7 @@ object GeoJsonShapeCodec {
                 depthMeters = properties["depthMeters"]?.jsonPrimitive?.double ?: 20.0,
                 heightMeters = properties["heightMeters"]?.jsonPrimitive?.double ?: 16.0,
                 rotationDegrees = properties["rotationDegrees"]?.jsonPrimitive?.double ?: 0.0,
-                colorHex = properties["colorHex"]?.jsonPrimitive?.content ?: "#2563EB",
+                colorHex = properties["colorHex"]?.jsonPrimitive?.content ?: DEFAULT_SHAPE_COLOR_HEX,
                 elevationMeters = properties["elevationMeters"]?.jsonPrimitive?.double ?: 0.0
             )
         }

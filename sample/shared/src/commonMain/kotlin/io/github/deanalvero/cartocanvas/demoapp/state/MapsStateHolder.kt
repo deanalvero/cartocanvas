@@ -1,11 +1,11 @@
 package io.github.deanalvero.cartocanvas.demoapp.state
 
-import io.github.deanalvero.cartocanvas.EditorSnapshot
-import io.github.deanalvero.cartocanvas.GeoCoordinate
-import io.github.deanalvero.cartocanvas.OsmTileRepository
+import io.github.deanalvero.cartocanvas.core.GeoCoordinate
+import io.github.deanalvero.cartocanvas.demoapp.data.LegacySnapshotJson
 import io.github.deanalvero.cartocanvas.demoapp.data.MapRepository
 import io.github.deanalvero.cartocanvas.demoapp.data.SavedMap
 import io.github.deanalvero.cartocanvas.demoapp.data.MapDocument
+import io.github.deanalvero.cartocanvas.tiles.ktor.KtorTileLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -17,11 +17,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 
 data class CreateMapFormState(
     val name: String = "",
@@ -55,16 +53,16 @@ data class MapsUiState(
 )
 
 class MapsStateHolder(
-    private val repository: MapRepository
+    private val repository: MapRepository,
+    tileCacheDirectory: String? = null
 ) {
-    val tileRepository = OsmTileRepository()
+    val tileLoader = KtorTileLoader(cacheDirectory = tileCacheDirectory)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val json = Json { ignoreUnknownKeys = true }
     private val _uiState = MutableStateFlow(MapsUiState())
     val uiState: StateFlow<MapsUiState> = _uiState.asStateFlow()
 
     private val saveJobs = mutableMapOf<String, Job>()
-    private val pendingSnapshots = MutableStateFlow<Map<String, EditorSnapshot>>(emptyMap())
+    private val pendingDocuments = MutableStateFlow<Map<String, MapDocument>>(emptyMap())
     private val saveVersions = MutableStateFlow<Map<String, Long>>(emptyMap())
     private val saveMutex = Mutex()
     private var observationJob: Job? = null
@@ -108,11 +106,7 @@ class MapsStateHolder(
         initialized = true
         initializationJob = scope.launch {
             try {
-                val legacy = legacySnapshotJson?.let { raw ->
-                    runCatching {
-                        json.decodeFromString<EditorSnapshot>(raw)
-                    }.getOrNull()
-                }
+                val legacy = legacySnapshotJson?.let(LegacySnapshotJson::decode)
                 repository.initializeDefaultMap(
                     geoJson = defaultGeoJson,
                     legacySnapshot = legacy,
@@ -271,31 +265,31 @@ class MapsStateHolder(
         }
     }
 
-    fun persistSnapshotDebounced(mapId: String, snapshot: EditorSnapshot) {
-        scheduleSnapshotSave(mapId, snapshot, debounceMillis = 450)
+    fun persistDebounced(document: MapDocument) {
+        scheduleSave(document, debounceMillis = 450)
     }
 
-    fun persistSnapshotNow(mapId: String, snapshot: EditorSnapshot) {
-        scheduleSnapshotSave(mapId, snapshot, debounceMillis = 0)
+    fun persistNow(document: MapDocument) {
+        scheduleSave(document, debounceMillis = 0)
     }
 
-    private fun scheduleSnapshotSave(
-        mapId: String,
-        snapshot: EditorSnapshot,
+    private fun scheduleSave(
+        document: MapDocument,
         debounceMillis: Long
     ) {
         if (isClosing) return
-        pendingSnapshots.update { it + (mapId to snapshot) }
+        val mapId = document.mapId
+        pendingDocuments.update { it + (mapId to document) }
         val version = (saveVersions.value[mapId] ?: 0L) + 1L
         saveVersions.update { current -> current + (mapId to version) }
         saveJobs[mapId]?.cancel()
         saveJobs[mapId] = scope.launch {
             if (debounceMillis > 0) delay(debounceMillis)
-            persistPendingSnapshot(mapId, version)
+            persistPendingDocument(mapId, version)
         }
     }
 
-    private suspend fun persistPendingSnapshot(
+    private suspend fun persistPendingDocument(
         mapId: String,
         expectedVersion: Long
     ) {
@@ -303,10 +297,10 @@ class MapsStateHolder(
             saveMutex.lock()
             try {
                 if (saveVersions.value[mapId] != expectedVersion) return
-                val snapshot = pendingSnapshots.value[mapId] ?: return
-                repository.saveSnapshot(mapId, snapshot)
+                val document = pendingDocuments.value[mapId] ?: return
+                repository.saveDocument(document)
                 if (saveVersions.value[mapId] == expectedVersion) {
-                    pendingSnapshots.update { it - mapId }
+                    pendingDocuments.update { it - mapId }
                 }
             } finally {
                 saveMutex.unlock()
@@ -343,15 +337,15 @@ class MapsStateHolder(
                 saveJobs.clear()
                 saveMutex.lock()
                 try {
-                    val snapshotsToFlush = pendingSnapshots.value
-                    val failedSnapshots = mutableMapOf<String, EditorSnapshot>()
-                    snapshotsToFlush.forEach { (mapId, snapshot) ->
+                    val documentsToFlush = pendingDocuments.value
+                    val failedDocuments = mutableMapOf<String, MapDocument>()
+                    documentsToFlush.forEach { (mapId, document) ->
                         try {
-                            repository.saveSnapshot(mapId, snapshot)
+                            repository.saveDocument(document)
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (error: Exception) {
-                            failedSnapshots[mapId] = snapshot
+                            failedDocuments[mapId] = document
                             _uiState.update { current ->
                                 current.copy(
                                     errorMessage = error.message ?: "Unable to flush map changes"
@@ -359,12 +353,12 @@ class MapsStateHolder(
                             }
                         }
                     }
-                    pendingSnapshots.value = failedSnapshots
+                    pendingDocuments.value = failedDocuments
                 } finally {
                     saveMutex.unlock()
                 }
             } finally {
-                tileRepository.close()
+                tileLoader.close()
                 try {
                     onClosed()
                 } finally {

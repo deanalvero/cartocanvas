@@ -15,8 +15,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        val tileCacheDirectory = cacheDir.resolve("osm-http-cache").absolutePath
+
         setContent {
-            App(repository)
+            App(repository, tileCacheDirectory)
         }
     }
 }

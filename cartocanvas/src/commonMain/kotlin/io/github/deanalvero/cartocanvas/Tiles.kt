@@ -1,0 +1,149 @@
+package io.github.deanalvero.cartocanvas
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.deanalvero.cartocanvas.core.MapProjection
+import io.github.deanalvero.cartocanvas.core.TileCoordinate
+import io.github.deanalvero.cartocanvas.core.placeTiles
+import io.github.deanalvero.cartocanvas.core.visibleTiles
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlin.math.floor
+import kotlin.math.roundToInt
+
+@Immutable
+public data class Attribution(val text: String, val url: String? = null)
+
+public interface TileSource {
+    public val id: String
+    public val attribution: Attribution
+
+    public val zoomRange: IntRange
+    public val requestHeaders: Map<String, String> get() = emptyMap()
+    public fun urlFor(tile: TileCoordinate): String
+}
+
+public class OsmTileSource(
+    userAgent: String,
+    private val urlTemplate: String = "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+) : TileSource {
+    init {
+        require(userAgent.isNotBlank()) {
+            "OSM requires an identifying User-Agent, e.g. \"MyApp/1.2 (me@example.com)\""
+        }
+    }
+
+    override val id: String = "osm-standard"
+    override val attribution: Attribution =
+        Attribution("© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright")
+    override val zoomRange: IntRange = 0..19
+    override val requestHeaders: Map<String, String> = mapOf("User-Agent" to userAgent)
+
+    override fun urlFor(tile: TileCoordinate): String =
+        urlTemplate
+            .replace("{z}", tile.zoom.toString())
+            .replace("{x}", tile.x.toString())
+            .replace("{y}", tile.y.toString())
+}
+
+public interface TileLoader {
+    public fun tileFor(source: TileSource, tile: TileCoordinate): ImageBitmap?
+    public fun setVisible(source: TileSource, tiles: Set<TileCoordinate>)
+}
+
+@Composable
+public fun MapScope.TileLayer(
+    source: TileSource,
+    loader: TileLoader,
+    modifier: Modifier = Modifier,
+    background: Color = Color(0xFFE8EEF2),
+    attribution: @Composable (Attribution) -> Unit = { DefaultAttribution(it) },
+) {
+    LaunchedEffect(source, loader, camera) {
+        snapshotFlow { camera.projection?.let { it.visibleTiles(tileZoomFor(it.camera.zoom, source)) } }
+            .filterNotNull()
+            .distinctUntilChanged()
+            .collect { loader.setVisible(source, it) }
+    }
+
+    Canvas(modifier.fillMaxSize()) {
+        drawRect(background)
+        val projection = camera.projection ?: return@Canvas
+        val bearing = projection.camera.bearing.toFloat()
+        val pivot = Offset(size.width / 2f, size.height / 2f)
+        val tiles = projection.placeTiles(tileZoomFor(projection.camera.zoom, source))
+
+        if (bearing == 0f) drawTiles(tiles, source, loader)
+        else rotate(-bearing, pivot) { drawTiles(tiles, source, loader) }
+    }
+
+    Box(Modifier.align(Alignment.BottomEnd).padding(7.dp)) { attribution(source.attribution) }
+}
+
+private fun DrawScope.drawTiles(
+    tiles: List<io.github.deanalvero.cartocanvas.core.PlacedTile>,
+    source: TileSource,
+    loader: TileLoader,
+) {
+    for (placed in tiles) {
+        val left = placed.left.toFloat()
+        val top = placed.top.toFloat()
+        val side = placed.size.toFloat()
+        val image = loader.tileFor(source, placed.tile)
+        if (image != null) {
+            drawImage(
+                image = image,
+                dstOffset = IntOffset(left.roundToInt(), top.roundToInt()),
+                dstSize = IntSize(side.roundToInt() + 1, side.roundToInt() + 1),
+            )
+        } else {
+            drawRect(Color(0xFFE2E8F0), topLeft = Offset(left, top), size = Size(side + 1f, side + 1f))
+            drawRect(Color(0xFFD3DCE3), topLeft = Offset(left, top), size = Size(side + 1f, side + 1f), style = Stroke(0.6f))
+        }
+    }
+}
+
+private fun tileZoomFor(cameraZoom: Double, source: TileSource): Int =
+    floor(cameraZoom).toInt().coerceIn(source.zoomRange)
+
+public fun MapProjection.visibleTilesFor(source: TileSource): Set<TileCoordinate> =
+    visibleTiles(tileZoomFor(camera.zoom, source))
+
+@Composable
+public fun DefaultAttribution(attribution: Attribution, modifier: Modifier = Modifier) {
+    val uriHandler = LocalUriHandler.current
+    val url = attribution.url
+    val tap = if (url == null) Modifier else Modifier.clickable { runCatching { uriHandler.openUri(url) } }
+    BasicText(
+        text = attribution.text,
+        modifier = modifier
+            .background(Color(0xF2FFFFFF))
+            .then(tap)
+            .padding(horizontal = 7.dp, vertical = 4.dp),
+        style = TextStyle(color = Color(0xFF334155), fontSize = 11.sp),
+    )
+}

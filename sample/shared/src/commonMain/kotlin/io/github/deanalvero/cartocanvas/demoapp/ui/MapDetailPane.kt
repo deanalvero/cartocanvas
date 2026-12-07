@@ -17,22 +17,48 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.deanalvero.cartocanvas.CameraState
 import io.github.deanalvero.cartocanvas.CartoCanvas
-import io.github.deanalvero.cartocanvas.EditorSnapshot
-import io.github.deanalvero.cartocanvas.MapTool
+import io.github.deanalvero.cartocanvas.Shape3D
+import io.github.deanalvero.cartocanvas.ShapeId
+import io.github.deanalvero.cartocanvas.ShapeLayer
+import io.github.deanalvero.cartocanvas.TileLayer
+import io.github.deanalvero.cartocanvas.rememberCameraState
+import io.github.deanalvero.cartocanvas.core.CameraPosition
+import io.github.deanalvero.cartocanvas.core.ResizableGeometry
+import io.github.deanalvero.cartocanvas.demoapp.DemoOsmTiles
+import io.github.deanalvero.cartocanvas.demoapp.data.DEFAULT_MAP_ZOOM
+import io.github.deanalvero.cartocanvas.demoapp.data.MapDocument
 import io.github.deanalvero.cartocanvas.demoapp.data.SavedMap
+import io.github.deanalvero.cartocanvas.demoapp.data.ShapeKinds
 import io.github.deanalvero.cartocanvas.demoapp.state.MapsStateHolder
 import io.github.deanalvero.cartocanvas.demoapp.state.MapsUiState
-import io.github.deanalvero.cartocanvas.editor.MapEditorController
+import io.github.deanalvero.cartocanvas.editor.EditorTool
+import io.github.deanalvero.cartocanvas.editor.ShapeEdit
+import io.github.deanalvero.cartocanvas.editor.ShapeEditorLayer
+import io.github.deanalvero.cartocanvas.editor.ShapeEditorState
+import io.github.deanalvero.cartocanvas.editor.ShapeFactories
+import io.github.deanalvero.cartocanvas.editor.ShapeFactory
+import io.github.deanalvero.cartocanvas.editor.applying
+import io.github.deanalvero.cartocanvas.editor.rememberShapeEditorState
+import io.github.deanalvero.cartocanvas.resizedBy
+import io.github.deanalvero.cartocanvas.rotatedBy
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
+import kotlin.random.Random
 
 @Composable
 internal fun MapDetailPane(
@@ -63,12 +89,7 @@ internal fun MapDetailPane(
         else -> key(map.id) {
             MapCanvasSession(
                 map = map,
-                initialSnapshot = EditorSnapshot(
-                    camera = document.camera,
-                    shapes = document.shapes,
-                    selectedId = null,
-                    tool = MapTool.NAVIGATE
-                ),
+                initial = document,
                 editing = state.isEditing,
                 stateHolder = stateHolder
             )
@@ -79,46 +100,54 @@ internal fun MapDetailPane(
 @Composable
 private fun MapCanvasSession(
     map: SavedMap,
-    initialSnapshot: EditorSnapshot,
+    initial: MapDocument,
     editing: Boolean,
     stateHolder: MapsStateHolder
 ) {
-    val controller = remember(map.id) {
-        MapEditorController(
-            initialSnapshot = initialSnapshot,
-            editable = editing && !map.isDefault,
-            onSnapshotChanged = { snapshot ->
-                stateHolder.persistSnapshotDebounced(map.id, snapshot)
-            },
-            tileRepository = stateHolder.tileRepository
-        )
+    val canEdit = editing && !map.isDefault
+
+    val camera = rememberCameraState(initial.camera)
+    val editor = rememberShapeEditorState()
+    var shapes by remember { mutableStateOf(initial.shapes) }
+    val latestShapes by rememberUpdatedState(shapes)
+
+    LaunchedEffect(camera) {
+        snapshotFlow { camera.position }
+            .drop(1)
+            .collect { stateHolder.persistDebounced(MapDocument(map.id, it, latestShapes)) }
     }
-    SideEffect {
-        controller.setEditable(editing && !map.isDefault)
+    DisposableEffect(map.id) {
+        onDispose { stateHolder.persistNow(MapDocument(map.id, camera.position, latestShapes)) }
     }
-    DisposableEffect(controller, map.id) {
-        onDispose {
-            stateHolder.persistSnapshotNow(map.id, controller.snapshot.value)
-            controller.close()
+
+    LaunchedEffect(canEdit) {
+        if (!canEdit) {
+            editor.select(null)
+            editor.tool = EditorTool.Select
         }
     }
 
-    val snapshot by controller.snapshot.collectAsState()
+    val onEdit: (ShapeEdit) -> Unit = { edit ->
+        val updated = shapes.applying(edit)
+        shapes = updated
+        stateHolder.persistNow(MapDocument(map.id, camera.position, updated))
+    }
+
     Column(Modifier.fillMaxSize()) {
-        MapCanvasToolbar(
-            controller = controller,
-            map = map,
-            editing = editing && !map.isDefault
-        )
+        MapCanvasToolbar(camera = camera, map = map, editor = editor, editing = canEdit)
         CartoCanvas(
-            controller = controller,
-            modifier = Modifier.weight(1f).fillMaxWidth()
-        )
-        if (editing && !map.isDefault) {
-            SelectedShapeInspector(
-                snapshot = snapshot,
-                controller = controller
-            )
+            camera = camera,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentDescription = "Map of ${map.name}"
+        ) {
+            TileLayer(DemoOsmTiles, stateHolder.tileLoader)
+            ShapeLayer(shapes = if (canEdit) editor.preview(shapes) else shapes)
+            if (canEdit) {
+                ShapeEditorLayer(shapes = shapes, state = editor, onEdit = onEdit, newId = ::newShapeId)
+            }
+        }
+        if (canEdit) {
+            SelectedShapeInspector(shapes = shapes, editor = editor, onEdit = onEdit)
         } else {
             Text(
                 text = "View only · Drag to pan · Pinch to zoom",
@@ -130,13 +159,17 @@ private fun MapCanvasSession(
     }
 }
 
+private fun newShapeId(): ShapeId = ShapeId("shape-${Random.nextLong()}")
+
 @Composable
 private fun MapCanvasToolbar(
-    controller: MapEditorController,
+    camera: CameraState,
     map: SavedMap,
+    editor: ShapeEditorState,
     editing: Boolean
 ) {
-    val snapshot by controller.snapshot.collectAsState()
+    val scope = rememberCoroutineScope()
+    val resetCamera = { scope.launch { camera.animateTo(CameraPosition(map.center, DEFAULT_MAP_ZOOM)) }; Unit }
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
         tonalElevation = 1.dp
@@ -148,27 +181,32 @@ private fun MapCanvasToolbar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (editing) {
-                CanvasToolButton("Select", snapshot.tool == MapTool.NAVIGATE) {
-                    controller.setTool(MapTool.NAVIGATE)
+                CanvasToolButton("Select", editor.tool is EditorTool.Select) {
+                    editor.tool = EditorTool.Select
                 }
-                CanvasToolButton("+ Cube", snapshot.tool == MapTool.ADD_CUBE) {
-                    controller.setTool(MapTool.ADD_CUBE)
-                }
-                CanvasToolButton("+ Cylinder", snapshot.tool == MapTool.ADD_CYLINDER) {
-                    controller.setTool(MapTool.ADD_CYLINDER)
-                }
-                CanvasToolButton("+ Pyramid", snapshot.tool == MapTool.ADD_PYRAMID) {
-                    controller.setTool(MapTool.ADD_PYRAMID)
-                }
-                OutlinedButton(onClick = { controller.zoomBy(1.25) }) { Text("Zoom +") }
-                TextButton(onClick = { controller.resetCamera(map.center) }) { Text("Reset") }
+                PlaceToolButton("+ Cube", "cube", ShapeFactories.Cube, editor)
+                PlaceToolButton("+ Cylinder", "cylinder", ShapeFactories.Cylinder, editor)
+                PlaceToolButton("+ Pyramid", "pyramid", ShapeFactories.Pyramid, editor)
+                OutlinedButton(onClick = { camera.zoomBy(1.25) }) { Text("Zoom +") }
+                TextButton(onClick = { resetCamera() }) { Text("Reset") }
             } else {
-                OutlinedButton(onClick = { controller.zoomBy(1.25) }) { Text("Zoom +") }
-                OutlinedButton(onClick = { controller.zoomBy(0.8) }) { Text("Zoom −") }
-                TextButton(onClick = { controller.resetCamera(map.center) }) { Text("Reset view") }
+                OutlinedButton(onClick = { camera.zoomBy(1.25) }) { Text("Zoom +") }
+                OutlinedButton(onClick = { camera.zoomBy(0.8) }) { Text("Zoom −") }
+                TextButton(onClick = { resetCamera() }) { Text("Reset view") }
             }
         }
     }
+}
+
+@Composable
+private fun PlaceToolButton(
+    text: String,
+    label: String,
+    factory: ShapeFactory,
+    editor: ShapeEditorState
+) {
+    val active = (editor.tool as? EditorTool.Place)?.factory === factory
+    CanvasToolButton(text, active) { editor.tool = EditorTool.Place(factory, label) }
 }
 
 @Composable
@@ -183,15 +221,17 @@ private fun CanvasToolButton(
 
 @Composable
 private fun SelectedShapeInspector(
-    snapshot: EditorSnapshot,
-    controller: MapEditorController
+    shapes: List<Shape3D>,
+    editor: ShapeEditorState,
+    onEdit: (ShapeEdit) -> Unit
 ) {
-    val selected = snapshot.shapes.firstOrNull { it.id == snapshot.selectedId }
+    val selected = shapes.firstOrNull { it.id == editor.selectedId }
     if (selected == null) {
+        val tool = editor.tool
         Text(
-            text = when (snapshot.tool) {
-                MapTool.NAVIGATE -> "Select a shape or choose a shape tool to add one."
-                else -> "Tap the map to place a ${snapshot.tool.name.removePrefix("ADD_").lowercase()}."
+            text = when (tool) {
+                is EditorTool.Place -> "Tap the map to place a ${tool.label}."
+                EditorTool.Select -> "Select a shape or choose a shape tool to add one."
             },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             style = MaterialTheme.typography.labelSmall,
@@ -200,12 +240,13 @@ private fun SelectedShapeInspector(
         return
     }
 
+    val change = { updated: Shape3D -> onEdit(ShapeEdit.Changed(updated)) }
+    val size = (selected.geometry as? ResizableGeometry)?.size
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp)) {
             Text(
-                "Selected ${selected.type.name.lowercase()} · " +
-                    "${selected.widthMeters.toInt()} × ${selected.depthMeters.toInt()} × " +
-                    "${selected.heightMeters.toInt()} m",
+                "Selected ${ShapeKinds.labelOf(selected.geometry)}" +
+                    (size?.let { " · ${it.width.toInt()} × ${it.depth.toInt()} × ${it.height.toInt()} m" } ?: ""),
                 style = MaterialTheme.typography.labelMedium
             )
             Row(
@@ -213,15 +254,22 @@ private fun SelectedShapeInspector(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SmallControl("W −") { controller.adjustSelected(widthDelta = -2.0) }
-                SmallControl("W +") { controller.adjustSelected(widthDelta = 2.0) }
-                SmallControl("D −") { controller.adjustSelected(depthDelta = -2.0) }
-                SmallControl("D +") { controller.adjustSelected(depthDelta = 2.0) }
-                SmallControl("H −") { controller.adjustSelected(heightDelta = -2.0) }
-                SmallControl("H +") { controller.adjustSelected(heightDelta = 2.0) }
-                SmallControl("↶ 15°") { controller.adjustSelected(rotationDelta = -15.0) }
-                SmallControl("↷ 15°") { controller.adjustSelected(rotationDelta = 15.0) }
-                TextButton(onClick = controller::deleteSelected) {
+                if (size != null) {
+                    SmallControl("W −") { change(selected.resizedBy(dWidth = -2.0)) }
+                    SmallControl("W +") { change(selected.resizedBy(dWidth = 2.0)) }
+                    SmallControl("D −") { change(selected.resizedBy(dDepth = -2.0)) }
+                    SmallControl("D +") { change(selected.resizedBy(dDepth = 2.0)) }
+                    SmallControl("H −") { change(selected.resizedBy(dHeight = -2.0)) }
+                    SmallControl("H +") { change(selected.resizedBy(dHeight = 2.0)) }
+                }
+                SmallControl("↶ 15°") { change(selected.rotatedBy(-15.0)) }
+                SmallControl("↷ 15°") { change(selected.rotatedBy(15.0)) }
+                TextButton(
+                    onClick = {
+                        onEdit(ShapeEdit.Removed(selected.id))
+                        editor.select(null)
+                    }
+                ) {
                     Text("Delete", color = MaterialTheme.colorScheme.error)
                 }
             }
