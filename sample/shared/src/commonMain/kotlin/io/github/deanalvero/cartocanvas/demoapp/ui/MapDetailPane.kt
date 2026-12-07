@@ -9,7 +9,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.ZoomInMap
+import androidx.compose.material.icons.filled.ZoomOutMap
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -28,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.deanalvero.cartocanvas.CameraState
@@ -51,7 +63,6 @@ import io.github.deanalvero.cartocanvas.editor.ShapeEdit
 import io.github.deanalvero.cartocanvas.editor.ShapeEditorLayer
 import io.github.deanalvero.cartocanvas.editor.ShapeEditorState
 import io.github.deanalvero.cartocanvas.editor.ShapeFactories
-import io.github.deanalvero.cartocanvas.editor.ShapeFactory
 import io.github.deanalvero.cartocanvas.editor.applying
 import io.github.deanalvero.cartocanvas.editor.rememberShapeEditorState
 import io.github.deanalvero.cartocanvas.resizedBy
@@ -134,27 +145,33 @@ private fun MapCanvasSession(
     }
 
     Column(Modifier.fillMaxSize()) {
-        MapCanvasToolbar(camera = camera, map = map, editor = editor, editing = canEdit)
-        CartoCanvas(
-            camera = camera,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentDescription = "Map of ${map.name}"
-        ) {
-            TileLayer(DemoOsmTiles, viewModel.tileLoader)
-            ShapeLayer(shapes = if (canEdit) editor.preview(shapes) else shapes)
-            if (canEdit) {
-                ShapeEditorLayer(shapes = shapes, state = editor, onEdit = onEdit, newId = ::newShapeId)
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            CartoCanvas(
+                camera = camera,
+                modifier = Modifier.fillMaxSize(),
+                contentDescription = "Map of ${map.name}"
+            ) {
+                TileLayer(DemoOsmTiles, viewModel.tileLoader)
+                ShapeLayer(shapes = if (canEdit) editor.preview(shapes) else shapes)
+                if (canEdit) {
+                    ShapeEditorLayer(
+                        shapes = shapes,
+                        state = editor,
+                        onEdit = onEdit,
+                        newId = ::newShapeId
+                    )
+                }
             }
+            MapCanvasToolbar(
+                camera = camera,
+                map = map,
+                editor = editor,
+                editing = canEdit,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
         }
         if (canEdit) {
             SelectedShapeInspector(shapes = shapes, editor = editor, onEdit = onEdit)
-        } else {
-            Text(
-                text = "View only · Drag to pan · Pinch to zoom",
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }
@@ -166,57 +183,104 @@ private fun MapCanvasToolbar(
     camera: CameraState,
     map: SavedMap,
     editor: ShapeEditorState,
-    editing: Boolean
+    editing: Boolean,
+    modifier: Modifier = Modifier
 ) {
     val scope = rememberCoroutineScope()
+    var addMenuExpanded by remember { mutableStateOf(false) }
     val resetCamera = { scope.launch { camera.animateTo(CameraPosition(map.center, DEFAULT_MAP_ZOOM)) }; Unit }
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 1.dp
+    Row(
+        modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (editing) {
-                CanvasToolButton("Select", editor.tool is EditorTool.Select) {
-                    editor.tool = EditorTool.Select
+        if (editing) {
+            MapToolbarIconButton(
+                imageVector = Icons.Filled.SelectAll,
+                contentDescription = "Select tool",
+                selected = editor.tool is EditorTool.Select,
+                onClick = { editor.tool = EditorTool.Select }
+            )
+            Box {
+                MapToolbarIconButton(
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = "Add shape",
+                    selected = editor.tool is EditorTool.Place,
+                    onClick = { addMenuExpanded = true }
+                )
+                DropdownMenu(
+                    expanded = addMenuExpanded,
+                    onDismissRequest = { addMenuExpanded = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Cylinder") },
+                        onClick = {
+                            editor.tool = EditorTool.Place(ShapeFactories.Cylinder, "cylinder")
+                            addMenuExpanded = false
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Cube") },
+                        onClick = {
+                            editor.tool = EditorTool.Place(ShapeFactories.Cube, "cube")
+                            addMenuExpanded = false
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Pyramid") },
+                        onClick = {
+                            editor.tool = EditorTool.Place(ShapeFactories.Pyramid, "pyramid")
+                            addMenuExpanded = false
+                        }
+                    )
                 }
-                PlaceToolButton("+ Cube", "cube", ShapeFactories.Cube, editor)
-                PlaceToolButton("+ Cylinder", "cylinder", ShapeFactories.Cylinder, editor)
-                PlaceToolButton("+ Pyramid", "pyramid", ShapeFactories.Pyramid, editor)
-                OutlinedButton(onClick = { camera.zoomBy(1.25) }) { Text("Zoom +") }
-                TextButton(onClick = { resetCamera() }) { Text("Reset") }
-            } else {
-                OutlinedButton(onClick = { camera.zoomBy(1.25) }) { Text("Zoom +") }
-                OutlinedButton(onClick = { camera.zoomBy(0.8) }) { Text("Zoom −") }
-                TextButton(onClick = { resetCamera() }) { Text("Reset view") }
             }
         }
+        MapToolbarIconButton(
+            imageVector = Icons.Filled.ZoomOutMap,
+            contentDescription = "Zoom out",
+            onClick = { camera.zoomBy(0.8) }
+        )
+        MapToolbarIconButton(
+            imageVector = Icons.Filled.ZoomInMap,
+            contentDescription = "Zoom in",
+            onClick = { camera.zoomBy(1.25) }
+        )
+        MapToolbarIconButton(
+            imageVector = Icons.Filled.Map,
+            contentDescription = "Reset view",
+            onClick = resetCamera
+        )
     }
 }
 
 @Composable
-private fun PlaceToolButton(
-    text: String,
-    label: String,
-    factory: ShapeFactory,
-    editor: ShapeEditorState
-) {
-    val active = (editor.tool as? EditorTool.Place)?.factory === factory
-    CanvasToolButton(text, active) { editor.tool = EditorTool.Place(factory, label) }
-}
-
-@Composable
-private fun CanvasToolButton(
-    label: String,
-    selected: Boolean,
+private fun MapToolbarIconButton(
+    imageVector: ImageVector,
+    contentDescription: String,
+    selected: Boolean = false,
     onClick: () -> Unit
 ) {
-    if (selected) Button(onClick = onClick) { Text(label, fontSize = 12.sp) }
-    else OutlinedButton(onClick = onClick) { Text(label, fontSize = 12.sp) }
+    val containerColor = if (selected) {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.88f)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f)
+    }
+    Surface(
+        color = containerColor,
+        contentColor = if (selected) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        shape = CircleShape,
+        tonalElevation = 2.dp
+    ) {
+        IconButton(onClick = onClick) {
+            Icon(imageVector = imageVector, contentDescription = contentDescription)
+        }
+    }
 }
 
 @Composable
