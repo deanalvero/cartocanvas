@@ -26,8 +26,10 @@ public fun MapProjection.placeTiles(tileZoom: Int): List<PlacedTile> {
     val centerY = latToWorldY(camera.center.latitude, worldSize)
 
     val bearing = camera.bearing * PI / 180.0
+    val pitch = camera.pitch.coerceIn(0.0, MAX_CAMERA_PITCH_DEGREES) * PI / 180.0
+    val pitchScaleY = cos(pitch).coerceAtLeast(1e-6)
     val halfW = widthPx / 2.0 / scale
-    val halfH = heightPx / 2.0 / scale
+    val halfH = heightPx / 2.0 / (scale * pitchScaleY)
     val halfX = abs(halfW * cos(bearing)) + abs(halfH * sin(bearing))
     val halfY = abs(halfW * sin(bearing)) + abs(halfH * cos(bearing))
 

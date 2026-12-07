@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.IntSize
 import io.github.deanalvero.cartocanvas.core.CameraPosition
 import io.github.deanalvero.cartocanvas.core.GeoCoordinate
 import io.github.deanalvero.cartocanvas.core.MapProjection
+import io.github.deanalvero.cartocanvas.core.MAX_CAMERA_PITCH_DEGREES
 import io.github.deanalvero.cartocanvas.core.ScreenPoint
 import io.github.deanalvero.cartocanvas.core.WebMercatorProjection
 import kotlin.math.ln
@@ -26,7 +27,7 @@ public class CameraState(
     initialPosition: CameraPosition,
     public val zoomRange: ClosedFloatingPointRange<Double> = DefaultZoomRange,
 ) {
-    public var position: CameraPosition by mutableStateOf(initialPosition)
+    public var position: CameraPosition by mutableStateOf(initialPosition.constrainedTo(zoomRange))
         private set
 
     internal var viewportSize: IntSize by mutableStateOf(IntSize.Zero)
@@ -38,7 +39,7 @@ public class CameraState(
     }
 
     public fun moveTo(target: CameraPosition) {
-        position = target.copy(zoom = target.zoom.coerceIn(zoomRange))
+        position = target.constrainedTo(zoomRange)
     }
 
     public fun panBy(deltaPx: Offset) {
@@ -68,7 +69,7 @@ public class CameraState(
 
     public suspend fun animateTo(target: CameraPosition, animationSpec: AnimationSpec<Float> = tween(350)) {
         val from = position
-        val to = target.copy(zoom = target.zoom.coerceIn(zoomRange))
+        val to = target.constrainedTo(zoomRange)
         Animatable(0f).animateTo(1f, animationSpec) { position = lerp(from, to, value.toDouble()) }
     }
 
@@ -104,6 +105,12 @@ public data class CameraGestures(
         public val None: CameraGestures = CameraGestures(pan = false, zoom = false, rotate = false, doubleTapZoom = false)
     }
 }
+
+private fun CameraPosition.constrainedTo(zoomRange: ClosedFloatingPointRange<Double>): CameraPosition =
+    copy(
+        zoom = zoom.coerceIn(zoomRange),
+        pitch = pitch.coerceIn(0.0, MAX_CAMERA_PITCH_DEGREES),
+    )
 
 private fun lerp(a: CameraPosition, b: CameraPosition, t: Double): CameraPosition {
     fun mix(x: Double, y: Double) = x + (y - x) * t

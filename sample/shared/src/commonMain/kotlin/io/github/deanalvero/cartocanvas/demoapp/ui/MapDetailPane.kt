@@ -56,6 +56,7 @@ import io.github.deanalvero.cartocanvas.demoapp.data.DEFAULT_MAP_ZOOM
 import io.github.deanalvero.cartocanvas.demoapp.data.MapDocument
 import io.github.deanalvero.cartocanvas.demoapp.data.SavedMap
 import io.github.deanalvero.cartocanvas.demoapp.data.ShapeKinds
+import io.github.deanalvero.cartocanvas.demoapp.icon.ThreeDRotation
 import io.github.deanalvero.cartocanvas.demoapp.state.MapsViewModel
 import io.github.deanalvero.cartocanvas.demoapp.state.MapsUiState
 import io.github.deanalvero.cartocanvas.editor.EditorTool
@@ -188,7 +189,25 @@ private fun MapCanvasToolbar(
 ) {
     val scope = rememberCoroutineScope()
     var addMenuExpanded by remember { mutableStateOf(false) }
+    val isometric = camera.position.pitch >= CameraPosition.ISOMETRIC_PITCH / 2.0
+    var topDownBearing by remember(camera) {
+        mutableStateOf(if (isometric) 0.0 else camera.position.bearing)
+    }
     val resetCamera = { scope.launch { camera.animateTo(CameraPosition(map.center, DEFAULT_MAP_ZOOM)) }; Unit }
+    val toggleView = {
+        val current = camera.position
+        val target = if (isometric) {
+            current.copy(bearing = topDownBearing, pitch = CameraPosition.TOP_DOWN_PITCH)
+        } else {
+            topDownBearing = current.bearing
+            current.copy(
+                bearing = CameraPosition.ISOMETRIC_BEARING,
+                pitch = CameraPosition.ISOMETRIC_PITCH,
+            )
+        }
+        scope.launch { camera.animateTo(target) }
+        Unit
+    }
     Row(
         modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
             .padding(horizontal = 8.dp, vertical = 6.dp),
@@ -251,6 +270,12 @@ private fun MapCanvasToolbar(
             imageVector = Icons.Filled.Map,
             contentDescription = "Reset view",
             onClick = resetCamera
+        )
+        MapToolbarIconButton(
+            imageVector = ThreeDRotation,
+            contentDescription = if (isometric) "Switch to top view" else "Switch to isometric view",
+            selected = isometric,
+            onClick = toggleView
         )
     }
 }

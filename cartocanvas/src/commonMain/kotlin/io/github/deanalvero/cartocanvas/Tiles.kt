@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntOffset
@@ -27,11 +28,14 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.deanalvero.cartocanvas.core.MapProjection
+import io.github.deanalvero.cartocanvas.core.MAX_CAMERA_PITCH_DEGREES
 import io.github.deanalvero.cartocanvas.core.TileCoordinate
 import io.github.deanalvero.cartocanvas.core.placeTiles
 import io.github.deanalvero.cartocanvas.core.visibleTiles
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
@@ -94,11 +98,15 @@ public fun MapScope.TileLayer(
         drawRect(background)
         val projection = camera.projection ?: return@Canvas
         val bearing = projection.camera.bearing.toFloat()
+        val pitchRadians = projection.camera.pitch
+            .coerceIn(0.0, MAX_CAMERA_PITCH_DEGREES) * PI / 180.0
+        val pitchScaleY = cos(pitchRadians).toFloat()
         val pivot = Offset(size.width / 2f, size.height / 2f)
         val tiles = projection.placeTiles(tileZoomFor(projection.camera.zoom, source))
-
-        if (bearing == 0f) drawTiles(tiles, source, loader)
-        else rotate(-bearing, pivot) { drawTiles(tiles, source, loader) }
+        scale(scaleX = 1f, scaleY = pitchScaleY, pivot = pivot) {
+            if (bearing == 0f) drawTiles(tiles, source, loader)
+            else rotate(-bearing, pivot) { drawTiles(tiles, source, loader) }
+        }
     }
 
     Box(Modifier.align(Alignment.BottomEnd).padding(7.dp)) { attribution(source.attribution) }

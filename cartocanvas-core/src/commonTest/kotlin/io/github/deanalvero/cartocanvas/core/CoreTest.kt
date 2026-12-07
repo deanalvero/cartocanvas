@@ -1,5 +1,6 @@
 package io.github.deanalvero.cartocanvas.core
 
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.round
 import kotlin.test.Test
@@ -15,7 +16,8 @@ private fun projection(
     bearing: Double = 0.0,
     center: GeoCoordinate = austin,
     lift: Double = DEFAULT_OBLIQUE_LIFT,
-) = WebMercatorProjection(CameraPosition(center, zoom, bearing), 800.0, 600.0, lift)
+    pitch: Double = CameraPosition.TOP_DOWN_PITCH,
+) = WebMercatorProjection(CameraPosition(center, zoom, bearing, pitch), 800.0, 600.0, lift)
 
 class ProjectionTest {
 
@@ -45,12 +47,40 @@ class ProjectionTest {
     }
 
     @Test
-    fun altitudeLiftsPointsUpwardByPixelsPerMeterTimesFactor() {
+    fun topDownViewDoesNotProjectHeightIntoTheScreenPlane() {
         val proj = projection()
         val ground = proj.toScreen(austin, 0.0)
         val roof = proj.toScreen(austin, 20.0)
-        assertEquals(20.0 * proj.pixelsPerMeter(austin) * DEFAULT_OBLIQUE_LIFT, ground.y - roof.y, 1e-6)
         assertEquals(ground.x, roof.x, 1e-9)
+        assertEquals(ground.y, roof.y, 1e-9)
+    }
+
+    @Test
+    fun isometricViewProjectsGroundAndHeightAlongTheCameraAxes() {
+        val proj = projection(bearing = 45.0, pitch = CameraPosition.ISOMETRIC_PITCH)
+        val ground = proj.toScreen(austin, 0.0)
+        val roof = proj.toScreen(austin, 20.0)
+        val expectedLift = 20.0 * proj.pixelsPerMeter(austin) * kotlin.math.sin(CameraPosition.ISOMETRIC_PITCH * PI / 180.0)
+        assertEquals(expectedLift, ground.y - roof.y, 1e-6)
+        assertEquals(ground.x, roof.x, 1e-9)
+
+        val north = offsetBy(austin, 0.0, 100.0)
+        val northPoint = proj.toScreen(north)
+        val expectedGroundY = -100.0 * proj.pixelsPerMeter(austin) * kotlin.math.cos(CameraPosition.ISOMETRIC_PITCH * PI / 180.0) / kotlin.math.sqrt(2.0)
+        assertEquals(expectedGroundY, northPoint.y - ground.y, 0.05)
+    }
+
+    @Test
+    fun pitchedProjectionInvertsScreenCoordinatesForGroundPicking() {
+        for (pitch in listOf(15.0, 35.0, CameraPosition.ISOMETRIC_PITCH, 70.0)) {
+            for (bearing in listOf(0.0, 37.0, 90.0, 213.0)) {
+                val proj = projection(bearing = bearing, pitch = pitch)
+                val screen = ScreenPoint(123.0, 456.0)
+                val recovered = proj.toScreen(proj.toGeo(screen))
+                assertEquals(screen.x, recovered.x, 1e-4, "x @ pitch=$pitch bearing=$bearing")
+                assertEquals(screen.y, recovered.y, 1e-4, "y @ pitch=$pitch bearing=$bearing")
+            }
+        }
     }
 
     @Test
@@ -133,15 +163,23 @@ class ProjectedMeshTest {
     private val placement = Placement(austin)
 
     @Test
-    fun obliqueViewShowsRoofAndSouthWallOnly() {
+    fun topDownViewShowsTheRoofWithoutProjectedSideWalls() {
         val faces = projection().project(box, placement)
         val front = faces.withIndex().filter { it.value.isFrontFacing }.map { it.index }
-        assertEquals(listOf(0, 2), front)
+        assertEquals(listOf(0), front)
+    }
+
+    @Test
+    fun isometricViewShowsTheRoofAndTwoVisibleWalls() {
+        val proj = projection(bearing = 45.0, pitch = CameraPosition.ISOMETRIC_PITCH)
+        val faces = proj.project(box, placement)
+        val front = faces.withIndex().filter { it.value.isFrontFacing }.map { it.index }
+        assertEquals(listOf(0, 2, 5), front)
     }
 
     @Test
     fun pickingHitsRoofAndWallButNotEmptyGround() {
-        val proj = projection()
+        val proj = projection(bearing = 45.0, pitch = CameraPosition.ISOMETRIC_PITCH)
         val faces = proj.project(box, placement)
         fun hit(p: ScreenPoint) = faces.any { it.isFrontFacing && it.contains(p) }
 
@@ -168,9 +206,9 @@ class ProjectedMeshTest {
     }
 
     @Test
-    fun heightAlwaysLiftsUpTheScreenRegardlessOfShapeHeading() {
-        val proj = projection()
-        val expectedLift = 12.0 * proj.pixelsPerMeter(austin) * DEFAULT_OBLIQUE_LIFT
+    fun isometricHeightLiftsUpTheScreenRegardlessOfShapeHeading() {
+        val proj = projection(pitch = CameraPosition.ISOMETRIC_PITCH)
+        val expectedLift = 12.0 * proj.pixelsPerMeter(austin) * kotlin.math.sin(CameraPosition.ISOMETRIC_PITCH * PI / 180.0)
         val ground = proj.toScreen(austin, 0.0)
         for (heading in listOf(0.0, 30.0, 90.0, 180.0, 250.0)) {
             val roof = proj.project(box, Placement(austin, headingDegrees = heading))[0]
@@ -203,14 +241,14 @@ class ProjectedMeshTest {
         val facing = mapOf(0.0 to 2, 90.0 to 5, 180.0 to 4, 270.0 to 3)
         val opposite = mapOf(2 to 4, 3 to 5, 4 to 2, 5 to 3)
         for ((bearing, wall) in facing) {
-            val faces = projection(bearing = bearing).project(box, placement)
+            val faces = projection(bearing = bearing, pitch = CameraPosition.ISOMETRIC_PITCH).project(box, placement)
             assertTrue(faces[0].isFrontFacing, "roof @ $bearing")
             assertTrue(faces[wall].isFrontFacing, "wall $wall should be visible @ $bearing")
             assertFalse(faces[opposite.getValue(wall)].isFrontFacing, "opposite wall hidden @ $bearing")
             assertFalse(faces[1].isFrontFacing, "floor never visible @ $bearing")
         }
         for (bearing in listOf(45.0, 135.0, 225.0, 315.0)) {
-            val front = projection(bearing = bearing).project(box, placement).count { it.isFrontFacing }
+            val front = projection(bearing = bearing, pitch = CameraPosition.ISOMETRIC_PITCH).project(box, placement).count { it.isFrontFacing }
             assertEquals(3, front, "bearing $bearing")
         }
     }

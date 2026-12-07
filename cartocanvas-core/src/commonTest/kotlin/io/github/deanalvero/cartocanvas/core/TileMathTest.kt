@@ -93,6 +93,29 @@ class TileMathTest {
     }
 
     @Test
+    fun everyViewportPixelIsCoveredAtIsometricPitchAndDifferentBearings() {
+        val center = GeoCoordinate(30.3602697, -97.7423043)
+        for (bearing in listOf(0.0, 45.0, 90.0, 213.0)) {
+            val proj = WebMercatorProjection(
+                CameraPosition(center, 16.5, bearing, CameraPosition.ISOMETRIC_PITCH),
+                800.0,
+                600.0,
+            )
+            val tiles = proj.visibleTiles(16)
+            var x = 0.0
+            while (x <= 800.0) {
+                var y = 0.0
+                while (y <= 600.0) {
+                    val tile = tileAt(proj.toGeo(ScreenPoint(x, y)), 16)
+                    assertTrue(tile in tiles, "pixel ($x,$y) at bearing $bearing is on $tile which is not in the set")
+                    y += 30.0
+                }
+                x += 30.0
+            }
+        }
+    }
+
+    @Test
     fun placedTilesLandWhereProjectionSaysTheyAre() {
         val proj = WebMercatorProjection(CameraPosition(GeoCoordinate(30.3602697, -97.7423043), 16.5), 800.0, 600.0)
         val z = 16
@@ -105,6 +128,36 @@ class TileMathTest {
         assertEquals(projected.x, first.left, 1e-3)
         assertEquals(projected.y, first.top, 1e-3)
         assertEquals(256.0 * 2.0.pow(16.5 - z), first.size, 1e-9)
+    }
+
+    @Test
+    fun tileDrawingTransformMatchesThePitchedProjection() {
+        val center = GeoCoordinate(30.3602697, -97.7423043)
+        val bearing = 45.0
+        val pitch = CameraPosition.ISOMETRIC_PITCH
+        val width = 800.0
+        val height = 600.0
+        val projection = WebMercatorProjection(CameraPosition(center, 16.5, bearing, pitch), width, height)
+        val placed = projection.placeTiles(16).first()
+
+        val tileCount = (1 shl placed.tile.zoom).toDouble()
+        val tileNorthWest = GeoCoordinate(
+            latitude = kotlin.math.atan(kotlin.math.sinh(PI * (1.0 - 2.0 * placed.tile.y / tileCount))) * 180.0 / PI,
+            longitude = placed.tile.x / tileCount * 360.0 - 180.0,
+        )
+        val actual = projection.toScreen(tileNorthWest)
+        val b = bearing * PI / 180.0
+        val pitchScaleY = kotlin.math.cos(pitch * PI / 180.0)
+        val x = placed.left - width / 2.0
+        val y = placed.top - height / 2.0
+        val rotatedX = x * kotlin.math.cos(b) + y * kotlin.math.sin(b)
+        val rotatedY = -x * kotlin.math.sin(b) + y * kotlin.math.cos(b)
+        val transformed = ScreenPoint(
+            width / 2.0 + rotatedX,
+            height / 2.0 + rotatedY * pitchScaleY,
+        )
+        assertEquals(actual.x, transformed.x, 1e-3)
+        assertEquals(actual.y, transformed.y, 1e-3)
     }
 
     @Test

@@ -22,7 +22,13 @@ public data class CameraPosition(
     val zoom: Double,
     val bearing: Double = 0.0,
     val pitch: Double = 0.0,
-)
+) {
+    public companion object {
+        public const val TOP_DOWN_PITCH: Double = 0.0
+        public const val ISOMETRIC_BEARING: Double = 315.0
+        public const val ISOMETRIC_PITCH: Double = 54.735610317245346
+    }
+}
 
 public data class ScreenPoint(val x: Double, val y: Double)
 
@@ -44,6 +50,7 @@ internal const val EARTH_RADIUS_METERS: Double = 6_378_137.0
 internal const val EARTH_CIRCUMFERENCE_METERS: Double = 2.0 * PI * EARTH_RADIUS_METERS
 
 public const val DEFAULT_OBLIQUE_LIFT: Double = 0.85
+public const val MAX_CAMERA_PITCH_DEGREES: Double = 75.0
 
 public class WebMercatorProjection(
     override val camera: CameraPosition,
@@ -57,6 +64,10 @@ public class WebMercatorProjection(
     private val centerY = latToWorldY(camera.center.latitude)
     private val cosB = cos(camera.bearing * PI / 180.0)
     private val sinB = sin(camera.bearing * PI / 180.0)
+    private val pitchDegrees = camera.pitch.coerceIn(0.0, MAX_CAMERA_PITCH_DEGREES)
+    private val pitchRadians = pitchDegrees * PI / 180.0
+    private val cosPitch = cos(pitchRadians)
+    private val sinPitch = sin(pitchRadians)
 
     override fun toScreen(point: GeoCoordinate, altitudeMeters: Double): ScreenPoint {
         var dx = lonToWorldX(point.longitude) - centerX
@@ -64,13 +75,18 @@ public class WebMercatorProjection(
         val dy = latToWorldY(point.latitude) - centerY
         val rx = dx * cosB + dy * sinB
         val ry = -dx * sinB + dy * cosB
-        val lift = altitudeMeters * pixelsPerMeter(point) * obliqueLift
-        return ScreenPoint(widthPx / 2.0 + rx, heightPx / 2.0 + ry - lift)
+
+        val heightExaggeration = obliqueLift / DEFAULT_OBLIQUE_LIFT
+        val lift = altitudeMeters * pixelsPerMeter(point) * sinPitch * heightExaggeration
+        return ScreenPoint(
+            widthPx / 2.0 + rx,
+            heightPx / 2.0 + ry * cosPitch - lift,
+        )
     }
 
     override fun toGeo(point: ScreenPoint): GeoCoordinate {
         val sx = point.x - widthPx / 2.0
-        val sy = point.y - heightPx / 2.0
+        val sy = (point.y - heightPx / 2.0) / cosPitch
         val dx = sx * cosB - sy * sinB
         val dy = sx * sinB + sy * cosB
         val worldX = centerX + dx
