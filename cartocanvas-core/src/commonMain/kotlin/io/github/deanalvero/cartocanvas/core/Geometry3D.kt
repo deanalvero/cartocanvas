@@ -70,6 +70,179 @@ public class MeshGeometry(private val mesh: Mesh) : Geometry3D {
     override fun createMesh(): Mesh = mesh
 }
 
+public data class MeshPart(
+    public val geometry: Geometry3D,
+    public val offset: Vec3 = Vec3(0.0, 0.0, 0.0),
+    public val headingDegrees: Double = 0.0,
+)
+
+public data class CompositeGeometry(public val parts: List<MeshPart>) : Geometry3D {
+    init { require(parts.isNotEmpty()) { "a composite geometry needs at least one part" } }
+
+    override fun createMesh(): Mesh = buildMesh {
+        var vertexOffset = 0
+        for (part in parts) {
+            val source = part.geometry.createMesh()
+            val baseVertex = vertexOffset
+            val radians = part.headingDegrees * PI / 180.0
+            val c = cos(radians)
+            val s = sin(radians)
+            for (point in source.vertices) {
+                vertex(
+                    point.x * c - point.y * s + part.offset.x,
+                    point.x * s + point.y * c + part.offset.y,
+                    point.z + part.offset.z,
+                )
+            }
+            for (sourceFace in source.faces) {
+                face(sourceFace.vertexIndices.map { it + baseVertex })
+            }
+            vertexOffset += source.vertices.size
+        }
+    }
+}
+
+public data class ConeGeometry(
+    val width: Double,
+    val depth: Double,
+    val height: Double,
+    val segments: Int = 20,
+) : ResizableGeometry {
+    init { require(segments >= 3) { "segments must be >= 3" } }
+
+    override val size: Size3D get() = Size3D(width, depth, height)
+    override fun resizedTo(size: Size3D): ConeGeometry = copy(width = size.width, depth = size.depth, height = size.height)
+
+    override fun createMesh(): Mesh = buildMesh {
+        val ring = IntArray(segments)
+        for (i in 0 until segments) {
+            val angle = 2.0 * PI * i / segments
+            ring[i] = vertex(cos(angle) * width / 2.0, sin(angle) * depth / 2.0, 0.0)
+        }
+        val tip = vertex(0.0, 0.0, height)
+        for (i in 0 until segments) {
+            face(ring[i], ring[(i + 1) % segments], tip)
+        }
+        face(ring.reversed())
+    }
+}
+
+public data class TableWithChairsGeometry(
+    val width: Double = 1.8,
+    val depth: Double = 2.0,
+    val height: Double = 0.9,
+    val chairCount: Int = 6,
+) : ResizableGeometry {
+    init {
+        Size3D(width, depth, height)
+        require(chairCount == 1 || chairCount == 6) { "chairCount must be 1 or 6" }
+    }
+
+    override val size: Size3D get() = Size3D(width, depth, height)
+    override fun resizedTo(size: Size3D): TableWithChairsGeometry =
+        copy(width = size.width, depth = size.depth, height = size.height)
+
+    override fun createMesh(): Mesh {
+        val sixChairLayout = chairCount == 6
+        val referenceWidth = if (sixChairLayout) 1.8 else 1.2
+        val referenceDepth = if (sixChairLayout) 2.0 else 1.3
+        val scaleX = width / referenceWidth
+        val scaleY = depth / referenceDepth
+        val scaleZ = height / 0.9
+
+        val parts = mutableListOf<MeshPart>()
+        fun addBox(boxWidth: Double, boxDepth: Double, boxHeight: Double, x: Double, y: Double, z: Double) {
+            parts += MeshPart(BoxGeometry(boxWidth, boxDepth, boxHeight), Vec3(x, y, z))
+        }
+
+        val topWidth = width
+        val topDepth = (if (sixChairLayout) 0.9 else 0.75) * scaleY
+        val tableCenterY = if (sixChairLayout) 0.0 else -(depth - topDepth) / 2.0
+        val topThickness = 0.04 * scaleZ
+        val topZ = 0.75 * scaleZ
+        val tableLeg = 0.06 * minOf(scaleX, scaleY)
+        addBox(topWidth, topDepth, topThickness, 0.0, tableCenterY, topZ - topThickness)
+        for (xSign in listOf(-1.0, 1.0)) for (ySign in listOf(-1.0, 1.0)) {
+            addBox(
+                tableLeg, tableLeg, topZ - topThickness,
+                xSign * topWidth * 0.42,
+                tableCenterY + ySign * topDepth * 0.34,
+                0.0,
+            )
+        }
+
+        val seatWidth = 0.42 * scaleX
+        val seatDepth = 0.42 * scaleY
+        val seatThickness = 0.04 * scaleZ
+        val seatZ = 0.41 * scaleZ
+        val chairClearance = 0.08 * scaleY
+        val seatOffsetY = topDepth / 2.0 + chairClearance + seatDepth / 2.0
+        val backDepth = 0.04 * scaleY
+        val backHeight = 0.45 * scaleZ
+        val chairLeg = 0.035 * minOf(scaleX, scaleY)
+        val chairXs = if (sixChairLayout) {
+            listOf(-0.60 * scaleX, 0.0, 0.60 * scaleX)
+        } else {
+            listOf(0.0)
+        }
+        val sides = if (sixChairLayout) listOf(-1.0, 1.0) else listOf(1.0)
+
+        for (side in sides) for (chairX in chairXs) {
+            val chairCenterY = tableCenterY + side * seatOffsetY
+            addBox(seatWidth, seatDepth, seatThickness, chairX, chairCenterY, seatZ)
+            for (xSign in listOf(-1.0, 1.0)) for (ySign in listOf(-1.0, 1.0)) {
+                addBox(
+                    chairLeg, chairLeg, seatZ,
+                    chairX + xSign * seatWidth * 0.36,
+                    chairCenterY + ySign * seatDepth * 0.34,
+                    0.0,
+                )
+            }
+            addBox(
+                seatWidth, backDepth, backHeight,
+                chairX,
+                chairCenterY + side * (seatDepth * 0.5 - backDepth * 0.5),
+                seatZ + seatThickness,
+            )
+        }
+        return CompositeGeometry(parts).createMesh()
+    }
+}
+
+public data class TreeGeometry(
+    val width: Double = 4.5,
+    val depth: Double = 4.5,
+    val height: Double = 6.0,
+) : ResizableGeometry {
+    init { Size3D(width, depth, height) }
+
+    override val size: Size3D get() = Size3D(width, depth, height)
+    override fun resizedTo(size: Size3D): TreeGeometry = copy(width = size.width, depth = size.depth, height = size.height)
+
+    override fun createMesh(): Mesh {
+        val trunkWidth = width * 0.07
+        val trunkDepth = depth * 0.07
+        val parts = listOf(
+            MeshPart(
+                CylinderGeometry(trunkWidth, trunkDepth, height * 0.58, segments = 12),
+            ),
+            MeshPart(
+                ConeGeometry(width, depth, height * 0.54),
+                offset = Vec3(0.0, 0.0, height * 0.34),
+            ),
+            MeshPart(
+                ConeGeometry(width * 0.76, depth * 0.76, height * 0.46),
+                offset = Vec3(0.0, 0.0, height * 0.48),
+            ),
+            MeshPart(
+                ConeGeometry(width * 0.55, depth * 0.55, height * 0.37),
+                offset = Vec3(0.0, 0.0, height * 0.63),
+            ),
+        )
+        return CompositeGeometry(parts).createMesh()
+    }
+}
+
 public data class BoxGeometry(val width: Double, val depth: Double, val height: Double) : ResizableGeometry {
     override val size: Size3D get() = Size3D(width, depth, height)
     override fun resizedTo(size: Size3D): BoxGeometry = BoxGeometry(size.width, size.depth, size.height)

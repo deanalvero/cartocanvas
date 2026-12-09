@@ -253,6 +253,27 @@ private fun MapCanvasToolbar(
                             addMenuExpanded = false
                         }
                     )
+                    DropdownMenuItem(
+                        text = { Text("Table · 3 chairs on each side") },
+                        onClick = {
+                            editor.tool = EditorTool.Place(ShapeFactories.TableWithSixChairs, "table with six chairs")
+                            addMenuExpanded = false
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Table · 1 chair") },
+                        onClick = {
+                            editor.tool = EditorTool.Place(ShapeFactories.TableWithOneChair, "table with one chair")
+                            addMenuExpanded = false
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Tree") },
+                        onClick = {
+                            editor.tool = EditorTool.Place(ShapeFactories.Tree, "tree")
+                            addMenuExpanded = false
+                        }
+                    )
                 }
             }
         }

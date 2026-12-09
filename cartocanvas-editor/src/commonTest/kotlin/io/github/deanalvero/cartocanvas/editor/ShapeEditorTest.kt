@@ -7,6 +7,8 @@ import io.github.deanalvero.cartocanvas.core.CylinderGeometry
 import io.github.deanalvero.cartocanvas.core.GeoCoordinate
 import io.github.deanalvero.cartocanvas.core.Placement
 import io.github.deanalvero.cartocanvas.core.PyramidGeometry
+import io.github.deanalvero.cartocanvas.core.TableWithChairsGeometry
+import io.github.deanalvero.cartocanvas.core.TreeGeometry
 import io.github.deanalvero.cartocanvas.movedTo
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -81,5 +83,19 @@ class ShapeEditorTest {
         assertEquals(CylinderGeometry(24.0, 20.0, 16.0), cylinder.geometry)
         assertEquals(PyramidGeometry(24.0, 20.0, 16.0), pyramid.geometry)
         assertEquals(Placement(here), cube.placement)
+    }
+
+    @Test
+    fun furnitureAndTreePresetsAreEachOneShapeWithTheExpectedGeometry() {
+        val sixChairTable = ShapeFactories.TableWithSixChairs.create(ShapeId("six"), here)
+        val oneChairTable = ShapeFactories.TableWithOneChair.create(ShapeId("one"), here)
+        val tree = ShapeFactories.Tree.create(ShapeId("tree"), here)
+
+        assertEquals(TableWithChairsGeometry(), sixChairTable.geometry)
+        assertEquals(TableWithChairsGeometry(width = 1.2, depth = 1.3, height = 0.9, chairCount = 1), oneChairTable.geometry)
+        assertEquals(TreeGeometry(), tree.geometry)
+        assertEquals(Placement(here), sixChairTable.placement)
+        assertEquals(Placement(here), oneChairTable.placement)
+        assertEquals(Placement(here), tree.placement)
     }
 }

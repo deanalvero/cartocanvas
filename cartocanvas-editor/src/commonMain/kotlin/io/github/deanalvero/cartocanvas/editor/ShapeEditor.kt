@@ -27,6 +27,8 @@ import io.github.deanalvero.cartocanvas.ShapeId
 import io.github.deanalvero.cartocanvas.ShapeStyle
 import io.github.deanalvero.cartocanvas.core.BoxGeometry
 import io.github.deanalvero.cartocanvas.core.CylinderGeometry
+import io.github.deanalvero.cartocanvas.core.TableWithChairsGeometry
+import io.github.deanalvero.cartocanvas.core.TreeGeometry
 import io.github.deanalvero.cartocanvas.core.GeoCoordinate
 import io.github.deanalvero.cartocanvas.core.Placement
 import io.github.deanalvero.cartocanvas.core.PyramidGeometry
@@ -55,6 +57,20 @@ public object ShapeFactories {
     }
     public val Pyramid: ShapeFactory = ShapeFactory { id, at ->
         Shape3D(id, PyramidGeometry(24.0, 20.0, 16.0), Placement(at), ShapeStyle(Color(0xFFEA8A22)))
+    }
+    public val TableWithSixChairs: ShapeFactory = ShapeFactory { id, at ->
+        Shape3D(id, TableWithChairsGeometry(), Placement(at), ShapeStyle(Color(0xFFB77945)))
+    }
+    public val TableWithOneChair: ShapeFactory = ShapeFactory { id, at ->
+        Shape3D(
+            id,
+            TableWithChairsGeometry(width = 1.2, depth = 1.3, height = 0.9, chairCount = 1),
+            Placement(at),
+            ShapeStyle(Color(0xFFB77945)),
+        )
+    }
+    public val Tree: ShapeFactory = ShapeFactory { id, at ->
+        Shape3D(id, TreeGeometry(), Placement(at), ShapeStyle(Color(0xFF2F855A)))
     }
 }
 

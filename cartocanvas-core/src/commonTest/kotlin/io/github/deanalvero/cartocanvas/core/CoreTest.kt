@@ -158,6 +158,79 @@ class GeometryTest {
     private fun Vec3.rounded() = Vec3(round(x * 1e6) / 1e6, round(y * 1e6) / 1e6, round(z * 1e6) / 1e6)
 }
 
+class BuiltInCompositeGeometryTest {
+    @Test
+    fun aSixChairTableAndOneChairTableAreEachSingleCombinedMeshes() {
+        val sixChairMesh = TableWithChairsGeometry().createMesh()
+        val oneChairMesh = TableWithChairsGeometry(width = 1.2, depth = 1.3, height = 0.9, chairCount = 1).createMesh()
+
+        assertTrue(sixChairMesh.vertices.isNotEmpty())
+        assertTrue(sixChairMesh.faces.isNotEmpty())
+        assertTrue(sixChairMesh.faces.size > oneChairMesh.faces.size)
+        assertTrue(sixChairMesh.footprintMeters > 0.0)
+        assertTrue(oneChairMesh.footprintMeters > 0.0)
+    }
+
+    @Test
+    fun furniturePresetsUseRealWorldMetreScaleDimensions() {
+        val sixChairTable = TableWithChairsGeometry()
+        val sixChairMesh = sixChairTable.createMesh()
+        assertEquals(Size3D(1.8, 2.0, 0.9), sixChairTable.size)
+        assertEquals(1.8, sixChairMesh.vertices.maxOf { it.x } - sixChairMesh.vertices.minOf { it.x }, 1e-9)
+        assertEquals(1.9, sixChairMesh.vertices.maxOf { it.y } - sixChairMesh.vertices.minOf { it.y }, 1e-9)
+        assertEquals(0.9, sixChairMesh.heightMeters, 1e-9)
+
+        val oneChairTable = TableWithChairsGeometry(width = 1.2, depth = 1.3, height = 0.9, chairCount = 1)
+        val oneChairMesh = oneChairTable.createMesh()
+        assertEquals(Size3D(1.2, 1.3, 0.9), oneChairTable.size)
+        assertEquals(1.2, oneChairMesh.vertices.maxOf { it.x } - oneChairMesh.vertices.minOf { it.x }, 1e-9)
+        assertEquals(1.25, oneChairMesh.vertices.maxOf { it.y } - oneChairMesh.vertices.minOf { it.y }, 1e-9)
+        assertEquals(0.9, oneChairMesh.heightMeters, 1e-9)
+    }
+
+    @Test
+    fun defaultTreeUsesFourAndAHalfMetreCanopyAndSixMetreHeight() {
+        val tree = TreeGeometry()
+        val mesh = tree.createMesh()
+
+        assertEquals(Size3D(4.5, 4.5, 6.0), tree.size)
+        assertEquals(4.5, mesh.vertices.maxOf { it.x } - mesh.vertices.minOf { it.x }, 1e-9)
+        assertEquals(4.5, mesh.vertices.maxOf { it.y } - mesh.vertices.minOf { it.y }, 1e-9)
+        assertEquals(6.0, mesh.heightMeters, 1e-9)
+    }
+
+    @Test
+    fun tableGeometryRejectsUnsupportedChairCounts() {
+        assertFailsWith<IllegalArgumentException> { TableWithChairsGeometry(chairCount = 2) }
+    }
+
+    @Test
+    fun treeMeshContainsTrunkAndLayeredCanopyWithinItsConfiguredHeight() {
+        val tree = TreeGeometry(width = 2.0, depth = 1.5, height = 5.0)
+        val mesh = tree.createMesh()
+
+        assertTrue(mesh.faces.isNotEmpty())
+        assertTrue(mesh.footprintMeters > 0.0)
+        assertEquals(5.0, mesh.heightMeters, 1e-9)
+        assertEquals(Size3D(3.0, 2.0, 6.0), tree.resizedTo(Size3D(3.0, 2.0, 6.0)).size)
+    }
+
+    @Test
+    fun compositeGeometryAppliesChildOffsetsAndHeadingIntoOneVertexCollection() {
+        val composite = CompositeGeometry(
+            listOf(
+                MeshPart(BoxGeometry(2.0, 2.0, 1.0)),
+                MeshPart(BoxGeometry(2.0, 2.0, 1.0), offset = Vec3(4.0, 0.0, 0.0), headingDegrees = 90.0),
+            )
+        )
+        val mesh = composite.createMesh()
+
+        assertEquals(16, mesh.vertices.size)
+        assertEquals(12, mesh.faces.size)
+        assertEquals(5.0, mesh.vertices.maxOf { it.x }, 1e-9)
+    }
+}
+
 class ProjectedMeshTest {
     private val box = BoxGeometry(20.0, 10.0, 12.0).createMesh()
     private val placement = Placement(austin)

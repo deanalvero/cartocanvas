@@ -11,6 +11,8 @@ import io.github.deanalvero.cartocanvas.core.GeoCoordinate
 import io.github.deanalvero.cartocanvas.core.Geometry3D
 import io.github.deanalvero.cartocanvas.core.Placement
 import io.github.deanalvero.cartocanvas.core.PyramidGeometry
+import io.github.deanalvero.cartocanvas.core.TableWithChairsGeometry
+import io.github.deanalvero.cartocanvas.core.TreeGeometry
 import io.github.deanalvero.cartocanvas.core.ResizableGeometry
 
 internal const val DEFAULT_SHAPE_COLOR_HEX = "#2563EB"
@@ -20,6 +22,9 @@ internal object ShapeKinds {
         "CUBE" -> BoxGeometry(width, depth, height)
         "CYLINDER" -> CylinderGeometry(width, depth, height)
         "PYRAMID" -> PyramidGeometry(width, depth, height)
+        "TABLE_WITH_6_CHAIRS" -> TableWithChairsGeometry(width, depth, height, chairCount = 6)
+        "TABLE_WITH_1_CHAIR" -> TableWithChairsGeometry(width, depth, height, chairCount = 1)
+        "TREE" -> TreeGeometry(width, depth, height)
         else -> throw IllegalArgumentException("Unknown shape type: $type")
     }
 
@@ -27,8 +32,10 @@ internal object ShapeKinds {
         is BoxGeometry -> "CUBE"
         is CylinderGeometry -> "CYLINDER"
         is PyramidGeometry -> "PYRAMID"
+        is TableWithChairsGeometry -> if (geometry.chairCount == 6) "TABLE_WITH_6_CHAIRS" else "TABLE_WITH_1_CHAIR"
+        is TreeGeometry -> "TREE"
         else -> throw IllegalArgumentException(
-            "This demo can only store cubes, cylinders and pyramids, not ${geometry::class.simpleName}"
+            "This demo cannot store ${geometry::class.simpleName}"
         )
     }
 
@@ -36,6 +43,8 @@ internal object ShapeKinds {
         is BoxGeometry -> "cube"
         is CylinderGeometry -> "cylinder"
         is PyramidGeometry -> "pyramid"
+        is TableWithChairsGeometry -> if (geometry.chairCount == 6) "table with six chairs" else "table with one chair"
+        is TreeGeometry -> "tree"
         else -> "shape"
     }
 }

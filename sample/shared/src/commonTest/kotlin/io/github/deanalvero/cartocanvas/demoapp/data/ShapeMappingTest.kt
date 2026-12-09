@@ -10,6 +10,8 @@ import io.github.deanalvero.cartocanvas.core.ExtrudedFootprintGeometry
 import io.github.deanalvero.cartocanvas.core.GeoCoordinate
 import io.github.deanalvero.cartocanvas.core.Placement
 import io.github.deanalvero.cartocanvas.core.PyramidGeometry
+import io.github.deanalvero.cartocanvas.core.TableWithChairsGeometry
+import io.github.deanalvero.cartocanvas.core.TreeGeometry
 import io.github.deanalvero.cartocanvas.core.Vec2
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,6 +32,9 @@ class ShapeMappingTest {
         assertEquals(BoxGeometry(30.0, 12.5, 21.0), entity("CUBE").toShape().geometry)
         assertEquals(CylinderGeometry(30.0, 12.5, 21.0), entity("CYLINDER").toShape().geometry)
         assertEquals(PyramidGeometry(30.0, 12.5, 21.0), entity("PYRAMID").toShape().geometry)
+        assertEquals(TableWithChairsGeometry(30.0, 12.5, 21.0, 6), entity("TABLE_WITH_6_CHAIRS").toShape().geometry)
+        assertEquals(TableWithChairsGeometry(30.0, 12.5, 21.0, 1), entity("TABLE_WITH_1_CHAIR").toShape().geometry)
+        assertEquals(TreeGeometry(30.0, 12.5, 21.0), entity("TREE").toShape().geometry)
     }
 
     @Test
@@ -42,7 +47,10 @@ class ShapeMappingTest {
 
     @Test
     fun savingThenLoadingIsLossless() {
-        for (type in listOf("CUBE", "CYLINDER", "PYRAMID")) {
+        for (type in listOf(
+            "CUBE", "CYLINDER", "PYRAMID",
+            "TABLE_WITH_6_CHAIRS", "TABLE_WITH_1_CHAIR", "TREE",
+        )) {
             val original = entity(type)
             assertEquals(original, original.toShape().toEntity("m", "l"), type)
         }
