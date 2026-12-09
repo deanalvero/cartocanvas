@@ -67,8 +67,6 @@ kotlin {
         }
         commonMain.dependencies {
             implementation(project(":cartocanvas"))
-            implementation(project(":cartocanvas-editor"))
-            implementation(project(":cartocanvas-tiles-ktor"))
 
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

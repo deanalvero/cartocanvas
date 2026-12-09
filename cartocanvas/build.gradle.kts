@@ -72,11 +72,12 @@ kotlin {
         commonMain {
             dependencies {
                 implementation(libs.kotlin.stdlib)
-                api(project(":cartocanvas-core"))
                 api(libs.compose.runtime)
                 api(libs.compose.foundation)
                 api(libs.compose.ui)
 
+                api("io.ktor:ktor-client-core:3.6.2")
+                implementation("io.ktor:ktor-client-engine-defaults:3.6.2")
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
             }
         }

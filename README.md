@@ -1,13 +1,6 @@
 # CartoCanvas
 
-A Kotlin Multiplatform map canvas (Android, iOS, Desktop, Web) that draws OpenStreetMap raster tiles and 3D shapes with Compose. Rendering and editing are separate modules, and shapes are an open model: built-in or your own.
-
-| Module | Depends on | What it is |
-| --- | --- | --- |
-| `:cartocanvas-core` | nothing | Pure Kotlin: `GeoCoordinate`, `CameraPosition`, `MapProjection`, tile math, `Geometry3D` and meshes. No Compose. |
-| `:cartocanvas` | core, Compose | The renderer: `CartoCanvas`, `CameraState`, `TileLayer`, `ShapeLayer`, `ShapeRenderer`. Contains no editing code. |
-| `:cartocanvas-editor` | renderer | Opt-in editing: `ShapeEditorLayer`, `ShapeEditorState`, `ShapeEdit`. |
-| `:cartocanvas-tiles-ktor` | renderer, Ktor | The default `TileLoader` (`KtorTileLoader`). |
+A Kotlin Multiplatform + Compose Multiplatform map canvas (Android, iOS, Desktop, Web) that draws OpenStreetMap raster tiles and 3D shapes with Compose.
 
 A map that only displays things never links the editor:
 
@@ -17,7 +10,7 @@ val camera = rememberCameraState(CameraPosition(GeoCoordinate(30.36, -97.74), zo
 CartoCanvas(camera, Modifier.fillMaxSize()) {
     TileLayer(OsmTileSource(userAgent = "MyApp/1.0 (me@example.com)"), tileLoader)
     ShapeLayer(shapes)                                             // List<Shape3D>, owned by you
-    if (editing) ShapeEditorLayer(shapes, editor, onEdit, newId)   // from :cartocanvas-editor
+    if (editing) ShapeEditorLayer(shapes, editor, onEdit, newId)
 }
 ```
 
@@ -27,7 +20,7 @@ Identify your app with its own User-Agent (`OsmTileSource` requires one) and do 
 
 ### Library tests
 
-`./gradlew :cartocanvas-core:jvmTest :cartocanvas:jvmTest :cartocanvas-editor:jvmTest :cartocanvas-tiles-ktor:jvmTest`
+`./gradlew :cartocanvas:jvmTest`
 
 ---
 
