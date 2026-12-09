@@ -131,6 +131,31 @@ class TileMathTest {
     }
 
     @Test
+    fun overzoomScalesMaximumZoomTilesWithoutChangingTheirTileZoom() {
+        val center = GeoCoordinate(30.3602697, -97.7423043)
+
+        val expectedTileSizes = listOf(
+            20.0 to 512.0,
+            21.0 to 1024.0,
+            22.0 to 2048.0,
+            23.0 to 4096.0,
+        )
+
+        for ((cameraZoom, expectedTileSize) in expectedTileSizes) {
+            val projection = WebMercatorProjection(
+                CameraPosition(center, cameraZoom),
+                800.0,
+                600.0,
+            )
+            val placed = projection.placeTiles(19)
+
+            assertTrue(placed.isNotEmpty())
+            assertTrue(placed.all { it.tile.zoom == 19 })
+            assertEquals(expectedTileSize, placed.first().size, 1e-9)
+        }
+    }
+
+    @Test
     fun tileDrawingTransformMatchesThePitchedProjection() {
         val center = GeoCoordinate(30.3602697, -97.7423043)
         val bearing = 45.0

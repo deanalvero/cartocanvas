@@ -74,7 +74,7 @@ public class CameraState(
     }
 
     public companion object {
-        public val DefaultZoomRange: ClosedFloatingPointRange<Double> = 2.0..19.0
+        public val DefaultZoomRange: ClosedFloatingPointRange<Double> = 2.0..23.0
 
         public val Saver: androidx.compose.runtime.saveable.Saver<CameraState, Any> = listSaver(
             save = { s ->

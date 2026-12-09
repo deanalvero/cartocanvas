@@ -84,9 +84,29 @@ class CameraStateTest {
     fun zoomIsClampedToTheConfiguredRange() {
         val camera = laidOut(zoom = 18.5)
         camera.zoomBy(1000.0)
-        assertEquals(19.0, camera.position.zoom, 1e-9)
+        assertEquals(23.0, camera.position.zoom, 1e-9)
         camera.zoomBy(1e-9)
         assertEquals(CameraState.DefaultZoomRange.start, camera.position.zoom, 1e-9)
+    }
+
+    @Test
+    fun cameraAllowsFourClientSideZoomLevelsBeyondTheDefaultTileZoom() {
+        val camera = laidOut(zoom = 19.0)
+
+        camera.zoomBy(2.0)
+        assertEquals(20.0, camera.position.zoom, 1e-9)
+
+        camera.zoomBy(2.0)
+        assertEquals(21.0, camera.position.zoom, 1e-9)
+
+        camera.zoomBy(2.0)
+        assertEquals(22.0, camera.position.zoom, 1e-9)
+
+        camera.zoomBy(2.0)
+        assertEquals(23.0, camera.position.zoom, 1e-9)
+
+        camera.zoomBy(2.0)
+        assertEquals(23.0, camera.position.zoom, 1e-9)
     }
 
     @Test
@@ -110,7 +130,7 @@ class CameraStateTest {
     fun moveToClampsZoom() {
         val camera = laidOut()
         camera.moveTo(CameraPosition(austin, 99.0))
-        assertEquals(19.0, camera.position.zoom, 1e-9)
+        assertEquals(23.0, camera.position.zoom, 1e-9)
     }
 
     @Test
