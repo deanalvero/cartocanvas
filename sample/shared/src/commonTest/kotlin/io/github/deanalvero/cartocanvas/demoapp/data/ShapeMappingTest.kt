@@ -33,6 +33,7 @@ class ShapeMappingTest {
         assertEquals(CylinderGeometry(30.0, 12.5, 21.0), entity("CYLINDER").toShape().geometry)
         assertEquals(PyramidGeometry(30.0, 12.5, 21.0), entity("PYRAMID").toShape().geometry)
         assertEquals(TableWithChairsGeometry(30.0, 12.5, 21.0, 6), entity("TABLE_WITH_6_CHAIRS").toShape().geometry)
+        assertEquals(TableWithChairsGeometry(30.0, 12.5, 21.0, 8), entity("TABLE_WITH_8_CHAIRS").toShape().geometry)
         assertEquals(TableWithChairsGeometry(30.0, 12.5, 21.0, 1), entity("TABLE_WITH_1_CHAIR").toShape().geometry)
         assertEquals(TreeGeometry(30.0, 12.5, 21.0), entity("TREE").toShape().geometry)
     }
@@ -49,7 +50,7 @@ class ShapeMappingTest {
     fun savingThenLoadingIsLossless() {
         for (type in listOf(
             "CUBE", "CYLINDER", "PYRAMID",
-            "TABLE_WITH_6_CHAIRS", "TABLE_WITH_1_CHAIR", "TREE",
+            "TABLE_WITH_6_CHAIRS", "TABLE_WITH_8_CHAIRS", "TABLE_WITH_1_CHAIR", "TREE",
         )) {
             val original = entity(type)
             assertEquals(original, original.toShape().toEntity("m", "l"), type)

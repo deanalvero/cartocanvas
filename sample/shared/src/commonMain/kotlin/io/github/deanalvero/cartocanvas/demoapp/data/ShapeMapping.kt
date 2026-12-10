@@ -23,6 +23,7 @@ internal object ShapeKinds {
         "CYLINDER" -> CylinderGeometry(width, depth, height)
         "PYRAMID" -> PyramidGeometry(width, depth, height)
         "TABLE_WITH_6_CHAIRS" -> TableWithChairsGeometry(width, depth, height, chairCount = 6)
+        "TABLE_WITH_8_CHAIRS" -> TableWithChairsGeometry(width, depth, height, chairCount = 8)
         "TABLE_WITH_1_CHAIR" -> TableWithChairsGeometry(width, depth, height, chairCount = 1)
         "TREE" -> TreeGeometry(width, depth, height)
         else -> throw IllegalArgumentException("Unknown shape type: $type")
@@ -32,7 +33,12 @@ internal object ShapeKinds {
         is BoxGeometry -> "CUBE"
         is CylinderGeometry -> "CYLINDER"
         is PyramidGeometry -> "PYRAMID"
-        is TableWithChairsGeometry -> if (geometry.chairCount == 6) "TABLE_WITH_6_CHAIRS" else "TABLE_WITH_1_CHAIR"
+        is TableWithChairsGeometry -> when (geometry.chairCount) {
+            1 -> "TABLE_WITH_1_CHAIR"
+            6 -> "TABLE_WITH_6_CHAIRS"
+            8 -> "TABLE_WITH_8_CHAIRS"
+            else -> error("Unsupported chair count: ${geometry.chairCount}")
+        }
         is TreeGeometry -> "TREE"
         else -> throw IllegalArgumentException(
             "This demo cannot store ${geometry::class.simpleName}"
@@ -43,7 +49,12 @@ internal object ShapeKinds {
         is BoxGeometry -> "cube"
         is CylinderGeometry -> "cylinder"
         is PyramidGeometry -> "pyramid"
-        is TableWithChairsGeometry -> if (geometry.chairCount == 6) "table with six chairs" else "table with one chair"
+        is TableWithChairsGeometry -> when (geometry.chairCount) {
+            1 -> "table with one chair"
+            6 -> "table with six chairs"
+            8 -> "table with eight chairs"
+            else -> "table with chairs"
+        }
         is TreeGeometry -> "tree"
         else -> "shape"
     }

@@ -5,19 +5,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AddLocation
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -30,13 +33,19 @@ import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
 import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
-import io.github.deanalvero.cartocanvas.demoapp.data.GeoJsonShapeCodec
 import io.github.deanalvero.cartocanvas.demoapp.data.SavedMap
 import io.github.deanalvero.cartocanvas.demoapp.data.rememberGeoJsonDownloadHandler
+import io.github.deanalvero.cartocanvas.demoapp.data.rememberGeoJsonImportHandler
 import io.github.deanalvero.cartocanvas.demoapp.state.MapsViewModel
 import io.github.deanalvero.cartocanvas.demoapp.state.MapsUiState
 import kotlinx.coroutines.launch
@@ -54,8 +63,30 @@ fun SavedMapsScreen(
     val showBackButton = navigator.canNavigateBack() && !isListVisible
 
     val activeMap = state.selectedMap
-    val activeDocument = state.selectedDocument?.takeIf { it.mapId == activeMap?.id }
     val downloadGeoJson = rememberGeoJsonDownloadHandler()
+    val importGeoJson = rememberGeoJsonImportHandler(viewModel::importMap)
+    val uriHandler = LocalUriHandler.current
+    var importWasInProgress by remember { mutableStateOf(false) }
+    var selectedMapBeforeImport by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(state.isImporting, state.selectedMapId) {
+        if (state.isImporting && !importWasInProgress) {
+            importWasInProgress = true
+            selectedMapBeforeImport = state.selectedMapId
+        } else if (!state.isImporting && importWasInProgress) {
+            importWasInProgress = false
+            val importedMapId = state.selectedMapId
+            if (importedMapId != null && importedMapId != selectedMapBeforeImport &&
+                navigator.currentDestination?.contentKey != importedMapId
+            ) {
+                navigator.navigateTo(
+                    pane = ListDetailPaneScaffoldRole.Detail,
+                    contentKey = importedMapId,
+                )
+            }
+            selectedMapBeforeImport = null
+        }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -87,52 +118,15 @@ fun SavedMapsScreen(
                 },
                 actions = {
                     IconButton(
-                        enabled = !state.isLoading,
-                        onClick = viewModel::showCreateMapDialog
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.AddLocation,
-                            contentDescription = "Add new map"
-                        )
-                    }
-                    IconButton(
-                        enabled = activeMap != null && activeDocument != null && !state.isDocumentLoading,
                         onClick = {
-                            val mapToExport = activeMap ?: return@IconButton
-                            val documentToExport = activeDocument ?: return@IconButton
-                            val geoJson = GeoJsonShapeCodec.encodePointShapes(
-                                shapes = documentToExport.shapes,
-                                collectionName = mapToExport.name
-                            )
-                            downloadGeoJson(mapToExport.geoJsonFileName(), geoJson)
+                            runCatching {
+                                uriHandler.openUri("https://github.com/deanalvero/cartocanvas")
+                            }
                         }
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.FileDownload,
-                            contentDescription = "Download current map as GeoJSON"
-                        )
-                    }
-                    val canEdit = activeMap?.isDefault == false &&
-                        !state.isDocumentLoading &&
-                        state.selectedDocument?.mapId == activeMap.id
-                    IconButton(
-                        onClick = {
-                            if (state.isEditing) viewModel.finishEditing()
-                            else viewModel.startEditing()
-                        },
-                        enabled = canEdit
-                    ) {
-                        Icon(
-                            imageVector = if (state.isEditing) {
-                                Icons.Filled.Check
-                            } else {
-                                Icons.Filled.Edit
-                            },
-                            contentDescription = if (state.isEditing) {
-                                "Finish editing map"
-                            } else {
-                                "Edit map"
-                            }
+                            imageVector = Icons.Default.Code,
+                            contentDescription = "Open Source Code Repository"
                         )
                     }
                 },
@@ -150,6 +144,9 @@ fun SavedMapsScreen(
                     maps = state.maps,
                     selectedMapId = state.selectedMapId,
                     isLoading = state.isLoading,
+                    isImporting = state.isImporting,
+                    onImportMap = importGeoJson,
+                    onCreateMap = viewModel::showCreateMapDialog,
                     onMapSelected = { map ->
                         viewModel.selectMap(map.id)
                         coroutineScope.launch {
@@ -170,7 +167,8 @@ fun SavedMapsScreen(
                     MapDetailPane(
                         state = state,
                         map = activeMap,
-                        viewModel = viewModel
+                        viewModel = viewModel,
+                        downloadGeoJson = downloadGeoJson,
                     )
                 }
             },
@@ -202,20 +200,14 @@ fun SavedMapsScreen(
 }
 
 
-private fun SavedMap.geoJsonFileName(): String {
-    val safeName = name
-        .lowercase()
-        .replace(Regex("[^a-z0-9]+"), "-")
-        .trim('-')
-        .ifBlank { id }
-    return "$safeName.geojson"
-}
-
 @Composable
 private fun SavedMapsListPane(
     maps: List<SavedMap>,
     selectedMapId: String?,
     isLoading: Boolean,
+    isImporting: Boolean,
+    onImportMap: () -> Unit,
+    onCreateMap: () -> Unit,
     onMapSelected: (SavedMap) -> Unit
 ) {
     Column(
@@ -225,19 +217,19 @@ private fun SavedMapsListPane(
     ) {
         when {
             isLoading -> Box(
-                Modifier.fillMaxSize(),
+                Modifier.weight(1f).fillMaxWidth(),
                 contentAlignment = Alignment.Center
             ) {
                 Text("Loading maps...")
             }
             maps.isEmpty() -> Box(
-                Modifier.fillMaxSize(),
+                Modifier.weight(1f).fillMaxWidth(),
                 contentAlignment = Alignment.Center
             ) {
                 Text("No saved maps yet")
             }
             else -> LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -248,6 +240,28 @@ private fun SavedMapsListPane(
                         onClick = { onMapSelected(map) }
                     )
                 }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedButton(
+                modifier = Modifier.weight(1f),
+                enabled = !isLoading && !isImporting,
+                onClick = onImportMap,
+            ) {
+                Icon(Icons.Filled.FileOpen, contentDescription = null)
+                Text("Import Map", modifier = Modifier.padding(start = 6.dp))
+            }
+            Button(
+                modifier = Modifier.weight(1f),
+                enabled = !isLoading && !isImporting,
+                onClick = onCreateMap,
+            ) {
+                Icon(Icons.Filled.AddLocation, contentDescription = null)
+                Text("Create Map", modifier = Modifier.padding(start = 6.dp))
             }
         }
     }

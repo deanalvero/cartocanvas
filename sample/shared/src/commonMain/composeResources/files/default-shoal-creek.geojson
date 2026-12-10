@@ -1,6 +1,6 @@
 {
   "type": "FeatureCollection",
-  "name": "7800 Shoal Creek Blvd",
+  "name": "7800 Shoal Creek Blvd, Austin, TX 78758, United States",
   "features": [
     {
       "type": "Feature",
@@ -1156,6 +1156,446 @@
         "shapeType": "TABLE_WITH_1_CHAIR",
         "widthMeters": 1.2,
         "depthMeters": 1.3,
+        "heightMeters": 0.9,
+        "rotationDegrees": 30.0,
+        "colorHex": "#B77945",
+        "elevationMeters": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shape-3851658711157181572",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.74112152962242,
+          30.359726679871528
+        ]
+      },
+      "properties": {
+        "shapeType": "TABLE_WITH_6_CHAIRS",
+        "widthMeters": 1.8,
+        "depthMeters": 2.0,
+        "heightMeters": 0.9,
+        "rotationDegrees": 30.0,
+        "colorHex": "#B77945",
+        "elevationMeters": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shape-789752764246677307",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.74114566950355,
+          30.35968907093892
+        ]
+      },
+      "properties": {
+        "shapeType": "TABLE_WITH_6_CHAIRS",
+        "widthMeters": 1.8,
+        "depthMeters": 2.0,
+        "heightMeters": 0.9,
+        "rotationDegrees": 30.0,
+        "colorHex": "#B77945",
+        "elevationMeters": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shape--4193681349972137771",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.74113292901073,
+          30.359709321904422
+        ]
+      },
+      "properties": {
+        "shapeType": "TABLE_WITH_6_CHAIRS",
+        "widthMeters": 1.8,
+        "depthMeters": 2.0,
+        "heightMeters": 0.9,
+        "rotationDegrees": 30.0,
+        "colorHex": "#B77945",
+        "elevationMeters": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shape--6236964749398196101",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.74115773944412,
+          30.359671712965145
+        ]
+      },
+      "properties": {
+        "shapeType": "TABLE_WITH_6_CHAIRS",
+        "widthMeters": 1.8,
+        "depthMeters": 2.0,
+        "heightMeters": 0.9,
+        "rotationDegrees": 30.0,
+        "colorHex": "#B77945",
+        "elevationMeters": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shape--280202887588245794",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.74117986766849,
+          30.359765445986934
+        ]
+      },
+      "properties": {
+        "shapeType": "TABLE_WITH_1_CHAIR",
+        "widthMeters": 1.2,
+        "depthMeters": 1.3,
+        "heightMeters": 0.9,
+        "rotationDegrees": 300.0,
+        "colorHex": "#B77945",
+        "elevationMeters": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shape-7377698134284111782",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.7418702012137,
+          30.360050405393334
+        ]
+      },
+      "properties": {
+        "shapeType": "TABLE_WITH_1_CHAIR",
+        "widthMeters": 1.2,
+        "depthMeters": 1.3,
+        "heightMeters": 0.9,
+        "rotationDegrees": 30.0,
+        "colorHex": "#B77945",
+        "elevationMeters": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shape--6383132675815729523",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.74187858311687,
+          30.360036229767353
+        ]
+      },
+      "properties": {
+        "shapeType": "TABLE_WITH_1_CHAIR",
+        "widthMeters": 1.2,
+        "depthMeters": 1.3,
+        "heightMeters": 0.9,
+        "rotationDegrees": 210.0,
+        "colorHex": "#B77945",
+        "elevationMeters": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shape--4237102630839027188",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.74185109047447,
+          30.360041147841866
+        ]
+      },
+      "properties": {
+        "shapeType": "TABLE_WITH_1_CHAIR",
+        "widthMeters": 1.2,
+        "depthMeters": 1.3,
+        "heightMeters": 0.9,
+        "rotationDegrees": 30.0,
+        "colorHex": "#B77945",
+        "elevationMeters": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shape--4043883994872815154",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.74182668890985,
+          30.36074902656065
+        ]
+      },
+      "properties": {
+        "shapeType": "TABLE_WITH_8_CHAIRS",
+        "widthMeters": 2.4,
+        "depthMeters": 2.0,
+        "heightMeters": 0.9,
+        "rotationDegrees": 300.0,
+        "colorHex": "#B77945",
+        "elevationMeters": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shape-3553597664218427756",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.74183708246979,
+          30.360722989880674
+        ]
+      },
+      "properties": {
+        "shapeType": "TABLE_WITH_1_CHAIR",
+        "widthMeters": 1.2,
+        "depthMeters": 1.3,
+        "heightMeters": 0.9,
+        "rotationDegrees": 210.0,
+        "colorHex": "#B77945",
+        "elevationMeters": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shape-6053803066494779645",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.74173180576595,
+          30.36077274886228
+        ]
+      },
+      "properties": {
+        "shapeType": "TREE",
+        "widthMeters": 4.5,
+        "depthMeters": 4.5,
+        "heightMeters": 6.0,
+        "rotationDegrees": 0.0,
+        "colorHex": "#2F855A",
+        "elevationMeters": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shape-5546810746372996307",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.74178008552822,
+          30.360684802737794
+        ]
+      },
+      "properties": {
+        "shapeType": "TREE",
+        "widthMeters": 4.5,
+        "depthMeters": 4.5,
+        "heightMeters": 6.0,
+        "rotationDegrees": 0.0,
+        "colorHex": "#2F855A",
+        "elevationMeters": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shape--3094715854727302401",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.74201611992153,
+          30.360902353533213
+        ]
+      },
+      "properties": {
+        "shapeType": "TREE",
+        "widthMeters": 4.5,
+        "depthMeters": 4.5,
+        "heightMeters": 6.0,
+        "rotationDegrees": 0.0,
+        "colorHex": "#2F855A",
+        "elevationMeters": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shape-8496982284412914600",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.74206171747478,
+          30.360832922480864
+        ]
+      },
+      "properties": {
+        "shapeType": "TREE",
+        "widthMeters": 4.5,
+        "depthMeters": 4.5,
+        "heightMeters": 6.0,
+        "rotationDegrees": 0.0,
+        "colorHex": "#2F855A",
+        "elevationMeters": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shape--178544690374930014",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.74209926840099,
+          30.36076117700831
+        ]
+      },
+      "properties": {
+        "shapeType": "TREE",
+        "widthMeters": 4.5,
+        "depthMeters": 4.5,
+        "heightMeters": 6.0,
+        "rotationDegrees": 0.0,
+        "colorHex": "#2F855A",
+        "elevationMeters": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shape-6240263052988436967",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.74219851013454,
+          30.36094401214096
+        ]
+      },
+      "properties": {
+        "shapeType": "TREE",
+        "widthMeters": 4.5,
+        "depthMeters": 4.5,
+        "heightMeters": 6.0,
+        "rotationDegrees": 0.0,
+        "colorHex": "#2F855A",
+        "elevationMeters": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shape--120332792884542108",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.74236212488445,
+          30.36036773315879
+        ]
+      },
+      "properties": {
+        "shapeType": "TREE",
+        "widthMeters": 4.5,
+        "depthMeters": 4.5,
+        "heightMeters": 6.0,
+        "rotationDegrees": 0.0,
+        "colorHex": "#2F855A",
+        "elevationMeters": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shape-4591827178900142338",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.74242918010982,
+          30.360420963889815
+        ]
+      },
+      "properties": {
+        "shapeType": "TREE",
+        "widthMeters": 4.5,
+        "depthMeters": 4.5,
+        "heightMeters": 6.0,
+        "rotationDegrees": 0.0,
+        "colorHex": "#2F855A",
+        "elevationMeters": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shape--5187520800251029062",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.7419758867863,
+          30.36043022140532
+        ]
+      },
+      "properties": {
+        "shapeType": "TREE",
+        "widthMeters": 4.5,
+        "depthMeters": 4.5,
+        "heightMeters": 6.0,
+        "rotationDegrees": 0.0,
+        "colorHex": "#2F855A",
+        "elevationMeters": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shape-8206891003252066165",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.74229641076359,
+          30.360228870245784
+        ]
+      },
+      "properties": {
+        "shapeType": "TABLE_WITH_8_CHAIRS",
+        "widthMeters": 2.4,
+        "depthMeters": 2.0,
+        "heightMeters": 0.9,
+        "rotationDegrees": 300.0,
+        "colorHex": "#B77945",
+        "elevationMeters": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shape--6386856177460173485",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.74190950211319,
+          30.35959617360299
+        ]
+      },
+      "properties": {
+        "shapeType": "TABLE_WITH_8_CHAIRS",
+        "widthMeters": 2.4,
+        "depthMeters": 2.0,
+        "heightMeters": 0.9,
+        "rotationDegrees": 300.0,
+        "colorHex": "#B77945",
+        "elevationMeters": 0.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "shape-2402366124841442673",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -97.74248651232752,
+          30.359877372615983
+        ]
+      },
+      "properties": {
+        "shapeType": "TABLE_WITH_8_CHAIRS",
+        "widthMeters": 2.4,
+        "depthMeters": 2.0,
         "heightMeters": 0.9,
         "rotationDegrees": 30.0,
         "colorHex": "#B77945",

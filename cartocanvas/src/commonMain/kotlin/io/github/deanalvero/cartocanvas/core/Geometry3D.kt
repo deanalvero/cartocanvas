@@ -13,7 +13,10 @@ public data class Vec3(val x: Double, val y: Double, val z: Double) {
     public infix fun dot(o: Vec3): Double = x * o.x + y * o.y + z * o.z
 }
 
-public class MeshFace(vertexIndices: List<Int>) {
+public class MeshFace(
+    vertexIndices: List<Int>,
+    public val materialColorArgb: Int? = null,
+) {
     public val vertexIndices: List<Int> = vertexIndices.toList()
 
     init { require(this.vertexIndices.size >= 3) { "a face needs at least 3 vertices" } }
@@ -43,7 +46,9 @@ public class MeshBuilder internal constructor() {
     }
 
     public fun face(vararg indices: Int) { faces += MeshFace(indices.toList()) }
-    public fun face(indices: List<Int>) { faces += MeshFace(indices) }
+    public fun face(indices: List<Int>, materialColorArgb: Int? = null) {
+        faces += MeshFace(indices, materialColorArgb)
+    }
 
     internal fun build(): Mesh {
         faces.forEach { f -> require(f.vertexIndices.all { it in vertices.indices }) { "face references a missing vertex" } }
@@ -74,6 +79,7 @@ public data class MeshPart(
     public val geometry: Geometry3D,
     public val offset: Vec3 = Vec3(0.0, 0.0, 0.0),
     public val headingDegrees: Double = 0.0,
+    public val materialColorArgb: Int? = null,
 )
 
 public data class CompositeGeometry(public val parts: List<MeshPart>) : Geometry3D {
@@ -95,7 +101,10 @@ public data class CompositeGeometry(public val parts: List<MeshPart>) : Geometry
                 )
             }
             for (sourceFace in source.faces) {
-                face(sourceFace.vertexIndices.map { it + baseVertex })
+                face(
+                    sourceFace.vertexIndices.map { it + baseVertex },
+                    part.materialColorArgb ?: sourceFace.materialColorArgb,
+                )
             }
             vertexOffset += source.vertices.size
         }
@@ -135,7 +144,9 @@ public data class TableWithChairsGeometry(
 ) : ResizableGeometry {
     init {
         Size3D(width, depth, height)
-        require(chairCount == 1 || chairCount == 6) { "chairCount must be 1 or 6" }
+        require(chairCount == 1 || chairCount == 6 || chairCount == 8) {
+            "chairCount must be 1, 6, or 8"
+        }
     }
 
     override val size: Size3D get() = Size3D(width, depth, height)
@@ -143,9 +154,13 @@ public data class TableWithChairsGeometry(
         copy(width = size.width, depth = size.depth, height = size.height)
 
     override fun createMesh(): Mesh {
-        val sixChairLayout = chairCount == 6
-        val referenceWidth = if (sixChairLayout) 1.8 else 1.2
-        val referenceDepth = if (sixChairLayout) 2.0 else 1.3
+        val twoSidedLayout = chairCount == 6 || chairCount == 8
+        val referenceWidth = when (chairCount) {
+            1 -> 1.2
+            6 -> 1.8
+            else -> 2.4
+        }
+        val referenceDepth = if (twoSidedLayout) 2.0 else 1.3
         val scaleX = width / referenceWidth
         val scaleY = depth / referenceDepth
         val scaleZ = height / 0.9
@@ -156,8 +171,8 @@ public data class TableWithChairsGeometry(
         }
 
         val topWidth = width
-        val topDepth = (if (sixChairLayout) 0.9 else 0.75) * scaleY
-        val tableCenterY = if (sixChairLayout) 0.0 else -(depth - topDepth) / 2.0
+        val topDepth = (if (twoSidedLayout) 0.9 else 0.75) * scaleY
+        val tableCenterY = if (twoSidedLayout) 0.0 else -(depth - topDepth) / 2.0
         val topThickness = 0.04 * scaleZ
         val topZ = 0.75 * scaleZ
         val tableLeg = 0.06 * minOf(scaleX, scaleY)
@@ -180,12 +195,12 @@ public data class TableWithChairsGeometry(
         val backDepth = 0.04 * scaleY
         val backHeight = 0.45 * scaleZ
         val chairLeg = 0.035 * minOf(scaleX, scaleY)
-        val chairXs = if (sixChairLayout) {
-            listOf(-0.60 * scaleX, 0.0, 0.60 * scaleX)
-        } else {
-            listOf(0.0)
+        val chairXs = when (chairCount) {
+            1 -> listOf(0.0)
+            6 -> listOf(-0.60 * scaleX, 0.0, 0.60 * scaleX)
+            else -> listOf(-0.90 * scaleX, -0.30 * scaleX, 0.30 * scaleX, 0.90 * scaleX)
         }
-        val sides = if (sixChairLayout) listOf(-1.0, 1.0) else listOf(1.0)
+        val sides = if (twoSidedLayout) listOf(-1.0, 1.0) else listOf(1.0)
 
         for (side in sides) for (chairX in chairXs) {
             val chairCenterY = tableCenterY + side * seatOffsetY
@@ -224,7 +239,8 @@ public data class TreeGeometry(
         val trunkDepth = depth * 0.07
         val parts = listOf(
             MeshPart(
-                CylinderGeometry(trunkWidth, trunkDepth, height * 0.58, segments = 12),
+                geometry = CylinderGeometry(trunkWidth, trunkDepth, height * 0.58, segments = 12),
+                materialColorArgb = 0xFF8B5A2B.toInt(),
             ),
             MeshPart(
                 ConeGeometry(width, depth, height * 0.54),
@@ -353,6 +369,7 @@ public class ProjectedFace internal constructor(
     public val normal: Vec3,
     public val depth: Double,
     public val isFrontFacing: Boolean,
+    public val materialColorArgb: Int? = null,
 ) {
     public fun contains(p: ScreenPoint): Boolean {
         var inside = false
@@ -393,6 +410,7 @@ public fun MapProjection.project(mesh: Mesh, placement: Placement, localScale: D
             normal = newellNormal(idx.map { local[it] }),
             depth = idx.map { ground[it].y }.average(),
             isFrontFacing = area2 < 0.0,
+            materialColorArgb = face.materialColorArgb,
         )
     }
 }

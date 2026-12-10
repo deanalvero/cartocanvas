@@ -162,6 +162,28 @@ class MapsViewModelTest {
     }
 
     @Test
+    fun importingGeoJsonCreatesPersistsAndSelectsANewMap() = runBlocking<Unit> {
+        val repository = InMemoryMapRepository()
+        val viewModel = newViewModel(repository)
+        viewModel.initialize(geoJson, legacySnapshotJson = null)
+        awaitUntil { viewModel.uiState.value.maps.any { it.isDefault } }
+
+        val importedGeoJson = """
+            {"type":"FeatureCollection","name":"Imported park","features":[
+              {"type":"Feature","id":"park-cube","geometry":{"type":"Point","coordinates":[-80.0,40.0]},"properties":{"shapeType":"CUBE"}}
+            ]}
+        """.trimIndent()
+        viewModel.importMap("park.geojson", importedGeoJson)
+
+        awaitUntil { viewModel.uiState.value.selectedMap?.name == "Imported park" && viewModel.uiState.value.selectedDocument != null }
+        val state = viewModel.uiState.value
+        assertFalse(state.isImporting)
+        assertEquals("park-cube", state.selectedDocument!!.shapes.single().id.value)
+        assertEquals(GeoCoordinate(40.0, -80.0), state.selectedMap!!.center)
+        viewModel.shutdown().join()
+    }
+
+    @Test
     fun creatingAMapSelectsItWithoutAnyUiCallback() = runBlocking<Unit> {
         val repository = RecordingRepository()
         val viewModel = newViewModel(repository)

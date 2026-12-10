@@ -94,7 +94,8 @@ public class FlatShadedRenderer(light: Vec3 = Vec3(-0.35, -0.55, 0.75)) : ShapeR
             for (face in faces) {
                 val brightness = (0.55 + 0.45 * max(0.0, face.normal dot lightDir)).toFloat()
                 val path = face.toPath()
-                scope.drawPath(path, shape.style.fill.scaled(brightness))
+                val baseColor = face.materialColorArgb?.let { Color(it) } ?: shape.style.fill
+                scope.drawPath(path, baseColor.scaled(brightness))
                 shape.style.outline?.let { scope.drawPath(path, it, style = Stroke(1f)) }
             }
             if (shape.id in context.highlighted) {

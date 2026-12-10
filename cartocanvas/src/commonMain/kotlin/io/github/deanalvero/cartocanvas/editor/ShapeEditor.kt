@@ -61,6 +61,14 @@ public object ShapeFactories {
     public val TableWithSixChairs: ShapeFactory = ShapeFactory { id, at ->
         Shape3D(id, TableWithChairsGeometry(), Placement(at), ShapeStyle(Color(0xFFB77945)))
     }
+    public val TableWithEightChairs: ShapeFactory = ShapeFactory { id, at ->
+        Shape3D(
+            id,
+            TableWithChairsGeometry(width = 2.4, depth = 2.0, height = 0.9, chairCount = 8),
+            Placement(at),
+            ShapeStyle(Color(0xFFB77945)),
+        )
+    }
     public val TableWithOneChair: ShapeFactory = ShapeFactory { id, at ->
         Shape3D(
             id,

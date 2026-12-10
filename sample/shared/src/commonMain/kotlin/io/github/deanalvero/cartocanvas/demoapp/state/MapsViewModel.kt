@@ -1,7 +1,10 @@
 package io.github.deanalvero.cartocanvas.demoapp.state
 
 import androidx.lifecycle.ViewModel
+import io.github.deanalvero.cartocanvas.core.CameraPosition
 import io.github.deanalvero.cartocanvas.core.GeoCoordinate
+import io.github.deanalvero.cartocanvas.demoapp.data.DEFAULT_MAP_ZOOM
+import io.github.deanalvero.cartocanvas.demoapp.data.GeoJsonShapeCodec
 import io.github.deanalvero.cartocanvas.demoapp.data.LegacySnapshotJson
 import io.github.deanalvero.cartocanvas.demoapp.data.MapRepository
 import io.github.deanalvero.cartocanvas.demoapp.data.MapDocument
@@ -39,6 +42,7 @@ class MapsViewModel(
     private var selectionJob: Job? = null
     private var initializationJob: Job? = null
     private var createMapJob: Job? = null
+    private var importMapJob: Job? = null
     private var selectionGeneration = 0
     private var initialized = false
     private var isClosing = false
@@ -237,6 +241,38 @@ class MapsViewModel(
         }
     }
 
+    fun importMap(fileName: String, geoJsonContents: String) {
+        if (isClosing || importMapJob?.isActive == true) return
+        _uiState.update { it.copy(isImporting = true, errorMessage = null) }
+        importMapJob = scope.launch {
+            var createdMapId: String? = null
+            try {
+                val imported = GeoJsonShapeCodec.decodeMap(geoJsonContents, fileName)
+                val map = repository.createMap(imported.name, imported.center)
+                createdMapId = map.id
+                repository.saveDocument(
+                    MapDocument(
+                        mapId = map.id,
+                        camera = CameraPosition(imported.center, DEFAULT_MAP_ZOOM),
+                        shapes = imported.shapes,
+                    )
+                )
+                selectMap(map.id)
+                _uiState.update { it.copy(isImporting = false) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                createdMapId?.let { id -> runCatching { repository.deleteMap(id) } }
+                _uiState.update {
+                    it.copy(
+                        isImporting = false,
+                        errorMessage = error.message ?: "Unable to import GeoJSON map",
+                    )
+                }
+            }
+        }
+    }
+
     fun persistDebounced(document: MapDocument) {
         scheduleSave(document, debounceMillis = cameraSaveDebounceMillis)
     }
@@ -314,6 +350,7 @@ class MapsViewModel(
         val job = scope.launch {
             initializationJob?.join()
             createMapJob?.join()
+            importMapJob?.join()
             selectionJob?.cancelAndJoin()
             observationJob?.cancelAndJoin()
 

@@ -11,6 +11,7 @@ data class MapsUiState(
     val isLoading: Boolean = true,
     val isDocumentLoading: Boolean = false,
     val isEditing: Boolean = false,
+    val isImporting: Boolean = false,
     val showCreateMapDialog: Boolean = false,
     val createMapForm: CreateMapFormState = CreateMapFormState(),
     val errorMessage: String? = null

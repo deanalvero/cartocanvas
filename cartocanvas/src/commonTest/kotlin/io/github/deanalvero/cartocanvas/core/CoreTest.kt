@@ -162,10 +162,13 @@ class BuiltInCompositeGeometryTest {
     @Test
     fun aSixChairTableAndOneChairTableAreEachSingleCombinedMeshes() {
         val sixChairMesh = TableWithChairsGeometry().createMesh()
+        val eightChairMesh = TableWithChairsGeometry(width = 2.4, depth = 2.0, height = 0.9, chairCount = 8).createMesh()
         val oneChairMesh = TableWithChairsGeometry(width = 1.2, depth = 1.3, height = 0.9, chairCount = 1).createMesh()
 
         assertTrue(sixChairMesh.vertices.isNotEmpty())
         assertTrue(sixChairMesh.faces.isNotEmpty())
+        assertTrue(eightChairMesh.faces.size > sixChairMesh.faces.size)
+        assertEquals(53 * 6, eightChairMesh.faces.size)
         assertTrue(sixChairMesh.faces.size > oneChairMesh.faces.size)
         assertTrue(sixChairMesh.footprintMeters > 0.0)
         assertTrue(oneChairMesh.footprintMeters > 0.0)
@@ -202,6 +205,14 @@ class BuiltInCompositeGeometryTest {
     @Test
     fun tableGeometryRejectsUnsupportedChairCounts() {
         assertFailsWith<IllegalArgumentException> { TableWithChairsGeometry(chairCount = 2) }
+    }
+
+    @Test
+    fun treeTrunkFacesHaveBrownMaterialWhileFoliageUsesTheShapeStyle() {
+        val mesh = TreeGeometry().createMesh()
+        val trunkFaceCount = 12 + 2
+        assertTrue(mesh.faces.take(trunkFaceCount).all { it.materialColorArgb == 0xFF8B5A2B })
+        assertTrue(mesh.faces.drop(trunkFaceCount).all { it.materialColorArgb == null })
     }
 
     @Test

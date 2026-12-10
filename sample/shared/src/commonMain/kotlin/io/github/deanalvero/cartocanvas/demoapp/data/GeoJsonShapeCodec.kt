@@ -15,6 +15,12 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
+data class ImportedGeoJsonMap(
+    val name: String,
+    val center: GeoCoordinate,
+    val shapes: List<Shape3D>,
+)
+
 object GeoJsonShapeCodec {
     private val json = Json { ignoreUnknownKeys = true }
     private val exportJson = Json { prettyPrint = true; prettyPrintIndent = "  " }
@@ -66,6 +72,39 @@ object GeoJsonShapeCodec {
             put("features", features)
         }
         return exportJson.encodeToString(JsonElement.serializer(), collection)
+    }
+
+    fun decodeMap(source: String, fallbackFileName: String): ImportedGeoJsonMap {
+        val root = json.parseToJsonElement(source).jsonObject
+        require(root["type"]?.jsonPrimitive?.content == "FeatureCollection") {
+            "GeoJSON must be a FeatureCollection"
+        }
+
+        val shapes = decodePointShapes(source)
+        require(shapes.isNotEmpty()) { "GeoJSON contains no CartoCanvas map features" }
+
+        val collectionName = root["name"]?.jsonPrimitive?.content
+            ?.trim()
+            ?.takeIf(String::isNotEmpty)
+        val fallbackName = fallbackFileName
+            .substringAfterLast('/')
+            .substringBeforeLast('.', fallbackFileName)
+            .replace(Regex("[-_]+"), " ")
+            .trim()
+            .ifBlank { "Imported map" }
+
+        val latitudes = shapes.map { it.placement.anchor.latitude }
+        val longitudes = shapes.map { it.placement.anchor.longitude }
+        val center = GeoCoordinate(
+            latitude = (latitudes.minOrNull()!! + latitudes.maxOrNull()!!) / 2.0,
+            longitude = (longitudes.minOrNull()!! + longitudes.maxOrNull()!!) / 2.0,
+        )
+
+        return ImportedGeoJsonMap(
+            name = collectionName ?: fallbackName,
+            center = center,
+            shapes = shapes,
+        )
     }
 
     fun decodePointShapes(source: String): List<Shape3D> {

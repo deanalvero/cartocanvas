@@ -46,6 +46,12 @@ class GeoJsonExportTest {
             ShapeStyle(Color(0xFFB77945))
         ),
         Shape3D(
+            ShapeId("table-8"),
+            TableWithChairsGeometry(width = 2.4, depth = 2.0, height = 0.9, chairCount = 8),
+            Placement(GeoCoordinate(30.36045, -97.74155)),
+            ShapeStyle(Color(0xFFB77945))
+        ),
+        Shape3D(
             ShapeId("table-1"),
             TableWithChairsGeometry(width = 1.2, depth = 1.3, height = 0.9, chairCount = 1),
             Placement(GeoCoordinate(30.3605, -97.7416)),

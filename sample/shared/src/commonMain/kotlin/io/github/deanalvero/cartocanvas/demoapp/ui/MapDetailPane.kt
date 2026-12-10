@@ -12,6 +12,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.ZoomInMap
@@ -53,6 +56,7 @@ import io.github.deanalvero.cartocanvas.core.CameraPosition
 import io.github.deanalvero.cartocanvas.core.ResizableGeometry
 import io.github.deanalvero.cartocanvas.demoapp.DemoOsmTiles
 import io.github.deanalvero.cartocanvas.demoapp.data.DEFAULT_MAP_ZOOM
+import io.github.deanalvero.cartocanvas.demoapp.data.GeoJsonShapeCodec
 import io.github.deanalvero.cartocanvas.demoapp.data.MapDocument
 import io.github.deanalvero.cartocanvas.demoapp.data.SavedMap
 import io.github.deanalvero.cartocanvas.demoapp.data.ShapeKinds
@@ -76,7 +80,8 @@ import kotlin.random.Random
 internal fun MapDetailPane(
     state: MapsUiState,
     map: SavedMap,
-    viewModel: MapsViewModel
+    viewModel: MapsViewModel,
+    downloadGeoJson: (fileName: String, contents: String) -> Unit,
 ) {
     val document = state.selectedDocument?.takeIf { it.mapId == map.id }
     when {
@@ -103,7 +108,8 @@ internal fun MapDetailPane(
                 map = map,
                 initial = document,
                 editing = state.isEditing,
-                viewModel = viewModel
+                viewModel = viewModel,
+                downloadGeoJson = downloadGeoJson,
             )
         }
     }
@@ -114,7 +120,8 @@ private fun MapCanvasSession(
     map: SavedMap,
     initial: MapDocument,
     editing: Boolean,
-    viewModel: MapsViewModel
+    viewModel: MapsViewModel,
+    downloadGeoJson: (fileName: String, contents: String) -> Unit,
 ) {
     val canEdit = editing && !map.isDefault
 
@@ -168,6 +175,14 @@ private fun MapCanvasSession(
                 map = map,
                 editor = editor,
                 editing = canEdit,
+                canEditMap = !map.isDefault,
+                onToggleEditing = {
+                    if (canEdit) viewModel.finishEditing() else viewModel.startEditing()
+                },
+                onDownload = {
+                    val geoJson = GeoJsonShapeCodec.encodePointShapes(shapes, map.name)
+                    downloadGeoJson(map.geoJsonFileName(), geoJson)
+                },
                 modifier = Modifier.align(Alignment.TopCenter)
             )
         }
@@ -175,6 +190,15 @@ private fun MapCanvasSession(
             SelectedShapeInspector(shapes = shapes, editor = editor, onEdit = onEdit)
         }
     }
+}
+
+private fun SavedMap.geoJsonFileName(): String {
+    val safeName = name
+        .lowercase()
+        .replace(Regex("[^a-z0-9]+"), "-")
+        .trim('-')
+        .ifBlank { id }
+    return "$safeName.geojson"
 }
 
 private fun newShapeId(): ShapeId = ShapeId("shape-${Random.nextLong()}")
@@ -185,6 +209,9 @@ private fun MapCanvasToolbar(
     map: SavedMap,
     editor: ShapeEditorState,
     editing: Boolean,
+    canEditMap: Boolean,
+    onToggleEditing: () -> Unit,
+    onDownload: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scope = rememberCoroutineScope()
@@ -261,6 +288,13 @@ private fun MapCanvasToolbar(
                         }
                     )
                     DropdownMenuItem(
+                        text = { Text("Table · 8 chairs") },
+                        onClick = {
+                            editor.tool = EditorTool.Place(ShapeFactories.TableWithEightChairs, "table with eight chairs")
+                            addMenuExpanded = false
+                        }
+                    )
+                    DropdownMenuItem(
                         text = { Text("Table · 1 chair") },
                         onClick = {
                             editor.tool = EditorTool.Place(ShapeFactories.TableWithOneChair, "table with one chair")
@@ -298,6 +332,19 @@ private fun MapCanvasToolbar(
             selected = isometric,
             onClick = toggleView
         )
+        MapToolbarIconButton(
+            imageVector = Icons.Filled.FileDownload,
+            contentDescription = "Download current map as GeoJSON",
+            onClick = onDownload,
+        )
+        if (canEditMap) {
+            MapToolbarIconButton(
+                imageVector = if (editing) Icons.Filled.Check else Icons.Filled.Edit,
+                contentDescription = if (editing) "Finish editing map" else "Edit map",
+                selected = editing,
+                onClick = onToggleEditing,
+            )
+        }
     }
 }
 
