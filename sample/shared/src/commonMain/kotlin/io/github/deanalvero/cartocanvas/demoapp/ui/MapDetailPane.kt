@@ -254,7 +254,7 @@ private fun MapCanvasToolbar(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Table · 3 chairs on each side") },
+                        text = { Text("Table · 6 chairs") },
                         onClick = {
                             editor.tool = EditorTool.Place(ShapeFactories.TableWithSixChairs, "table with six chairs")
                             addMenuExpanded = false

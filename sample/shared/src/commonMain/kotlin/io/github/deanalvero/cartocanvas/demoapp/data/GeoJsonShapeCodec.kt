@@ -2,14 +2,71 @@ package io.github.deanalvero.cartocanvas.demoapp.data
 
 import io.github.deanalvero.cartocanvas.Shape3D
 import io.github.deanalvero.cartocanvas.core.GeoCoordinate
+import io.github.deanalvero.cartocanvas.core.ResizableGeometry
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 
 object GeoJsonShapeCodec {
     private val json = Json { ignoreUnknownKeys = true }
+    private val exportJson = Json { prettyPrint = true; prettyPrintIndent = "  " }
+
+    fun encodePointShapes(shapes: List<Shape3D>, collectionName: String): String {
+        val features = buildJsonArray {
+            shapes.forEach { shape ->
+                val size = shape.geometry as? ResizableGeometry
+                    ?: error("GeoJSON export does not support ${shape.geometry::class.simpleName}")
+                val anchor = shape.placement.anchor
+
+                add(
+                    buildJsonObject {
+                        put("type", JsonPrimitive("Feature"))
+                        put("id", JsonPrimitive(shape.id.value))
+                        put(
+                            "geometry",
+                            buildJsonObject {
+                                put("type", JsonPrimitive("Point"))
+                                put(
+                                    "coordinates",
+                                    buildJsonArray {
+                                        add(JsonPrimitive(anchor.longitude))
+                                        add(JsonPrimitive(anchor.latitude))
+                                    }
+                                )
+                            }
+                        )
+                        put(
+                            "properties",
+                            buildJsonObject {
+                                put("shapeType", JsonPrimitive(ShapeKinds.typeOf(shape.geometry)))
+                                put("widthMeters", JsonPrimitive(size.size.width))
+                                put("depthMeters", JsonPrimitive(size.size.depth))
+                                put("heightMeters", JsonPrimitive(size.size.height))
+                                put("rotationDegrees", JsonPrimitive(shape.placement.headingDegrees))
+                                put("colorHex", JsonPrimitive(shape.style.fill.toHex()))
+                                put("elevationMeters", JsonPrimitive(shape.placement.elevationMeters))
+                            }
+                        )
+                    }
+                )
+            }
+        }
+
+        val collection = buildJsonObject {
+            put("type", JsonPrimitive("FeatureCollection"))
+            put("name", JsonPrimitive(collectionName))
+            put("features", features)
+        }
+        return exportJson.encodeToString(JsonElement.serializer(), collection)
+    }
 
     fun decodePointShapes(source: String): List<Shape3D> {
         val root = json.parseToJsonElement(source).jsonObject

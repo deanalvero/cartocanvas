@@ -14,6 +14,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AddLocation
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,7 +34,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.deanalvero.cartocanvas.demoapp.data.GeoJsonShapeCodec
 import io.github.deanalvero.cartocanvas.demoapp.data.SavedMap
+import io.github.deanalvero.cartocanvas.demoapp.data.rememberGeoJsonDownloadHandler
 import io.github.deanalvero.cartocanvas.demoapp.state.MapsViewModel
 import io.github.deanalvero.cartocanvas.demoapp.state.MapsUiState
 import kotlinx.coroutines.launch
@@ -51,6 +54,8 @@ fun SavedMapsScreen(
     val showBackButton = navigator.canNavigateBack() && !isListVisible
 
     val activeMap = state.selectedMap
+    val activeDocument = state.selectedDocument?.takeIf { it.mapId == activeMap?.id }
+    val downloadGeoJson = rememberGeoJsonDownloadHandler()
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -88,6 +93,23 @@ fun SavedMapsScreen(
                         Icon(
                             imageVector = Icons.Filled.AddLocation,
                             contentDescription = "Add new map"
+                        )
+                    }
+                    IconButton(
+                        enabled = activeMap != null && activeDocument != null && !state.isDocumentLoading,
+                        onClick = {
+                            val mapToExport = activeMap ?: return@IconButton
+                            val documentToExport = activeDocument ?: return@IconButton
+                            val geoJson = GeoJsonShapeCodec.encodePointShapes(
+                                shapes = documentToExport.shapes,
+                                collectionName = mapToExport.name
+                            )
+                            downloadGeoJson(mapToExport.geoJsonFileName(), geoJson)
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.FileDownload,
+                            contentDescription = "Download current map as GeoJSON"
                         )
                     }
                     val canEdit = activeMap?.isDefault == false &&
@@ -177,6 +199,16 @@ fun SavedMapsScreen(
             }
         )
     }
+}
+
+
+private fun SavedMap.geoJsonFileName(): String {
+    val safeName = name
+        .lowercase()
+        .replace(Regex("[^a-z0-9]+"), "-")
+        .trim('-')
+        .ifBlank { id }
+    return "$safeName.geojson"
 }
 
 @Composable
