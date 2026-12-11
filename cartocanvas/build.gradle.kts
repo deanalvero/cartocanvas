@@ -6,6 +6,8 @@ plugins {
     alias(libs.plugins.androidLint)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    id("com.vanniktech.maven.publish") version "0.30.0"
+    signing
 }
 
 kotlin {
@@ -115,4 +117,44 @@ kotlin {
         }
     }
 
+}
+
+mavenPublishing {
+    pom {
+        name.set("CartoCanvas")
+        description.set("A Kotlin Multiplatform + Compose Multiplatform library for rendering map tiles from OpenStreetMap.")
+        url.set("https://github.com/deanalvero/cartocanvas")
+        licenses {
+            license {
+                name.set("The Apache License, Version 2.0")
+                url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
+            }
+        }
+        developers {
+            developer {
+                id.set("deanalvero")
+                name.set("Dean Vernon Alvero")
+                email.set((findProperty("email") as String?).orEmpty())
+            }
+        }
+        scm {
+            connection.set("scm:git:git://github.com/deanalvero/cartocanvas.git")
+            developerConnection.set("scm:git:ssh://git@github.com:deanalvero/cartocanvas.git")
+            url.set("https://github.com/deanalvero/cartocanvas")
+        }
+    }
+
+    publishToMavenCentral(com.vanniktech.maven.publish.SonatypeHost.CENTRAL_PORTAL)
+    signAllPublications()
+}
+
+signing {
+    val signingKey = providers.environmentVariable("ORG_GRADLE_PROJECT_signingInMemoryKey")
+    val signingPassword = providers.environmentVariable("ORG_GRADLE_PROJECT_signingInMemoryKeyPassword")
+
+    if (signingKey.isPresent && signingPassword.isPresent) {
+        useInMemoryPgpKeys(signingKey.get(), signingPassword.get())
+    } else {
+        useGpgCmd()
+    }
 }
