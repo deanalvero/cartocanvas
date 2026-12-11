@@ -4,9 +4,24 @@ import io.github.deanalvero.cartocanvas.core.CameraPosition
 import io.github.deanalvero.cartocanvas.core.GeoCoordinate
 import io.github.deanalvero.cartocanvas.core.WebMercatorProjection
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class TileOverzoomTest {
+    @Test
+    fun cameraZoomRangeUsesNativeTileMaximumPlusConfiguredOverzoom() {
+        val source = OsmTileSource("CartoCanvasTest/1.0")
+
+        assertEquals(2.0..23.0, source.cameraZoomRange())
+        assertEquals(2.0..19.0, source.cameraZoomRange(extraZoomLevels = 0))
+        assertEquals(2.0..21.0, source.cameraZoomRange(extraZoomLevels = 2))
+        assertEquals(3.0..25.0, source.cameraZoomRange(extraZoomLevels = 6, minimumZoom = 3.0))
+        assertFailsWith<IllegalArgumentException> {
+            source.cameraZoomRange(extraZoomLevels = -1)
+        }
+    }
+
     @Test
     fun overzoomReusesVisibleTilesAtTheSourceMaximumZoom() {
         val center = GeoCoordinate(30.3602697, -97.7423043)

@@ -90,16 +90,44 @@ class ShapesTest {
     @Test
     fun osmSourceRequiresAnIdentifyingUserAgent() {
         assertFailsWith<IllegalArgumentException> { OsmTileSource(userAgent = " ") }
-        val osm = OsmTileSource("Demo/1.0 (me@example.com)")
-        assertEquals("Demo/1.0 (me@example.com)", osm.requestHeaders["User-Agent"])
+        val osm = OsmTileSource("Demo/1.0")
+        assertEquals("Demo/1.0", osm.requestHeaders["User-Agent"])
         assertEquals("https://tile.openstreetmap.org/16/12345/26789.png", osm.urlFor(TileCoordinate(16, 12345, 26789)))
-        assertEquals("© OpenStreetMap contributors", osm.attribution.text)
+        assertEquals(1, osm.attribution.entries.size)
+        assertEquals("© OpenStreetMap contributors", osm.attribution.entries.single().label)
+        assertEquals(
+            "https://www.openstreetmap.org/copyright",
+            osm.attribution.entries.single().url
+        )
     }
 
     @Test
     fun theTileUrlTemplateIsConfigurable() {
         val own = OsmTileSource("Demo/1.0", urlTemplate = "https://tiles.example.com/{z}/{x}/{y}.png")
         assertEquals("https://tiles.example.com/3/1/2.png", own.urlFor(TileCoordinate(3, 1, 2)))
+    }
+
+    @Test
+    fun attributionSupportsMultipleLinkedAndUnlinkedEntries() {
+        val attribution = Attribution(
+            entries = listOf(
+                AttributionEntry("© Map provider", "https://example.com/provider"),
+                AttributionEntry("© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"),
+                AttributionEntry("Additional data source")
+            )
+        )
+
+        assertEquals(3, attribution.entries.size)
+        assertEquals("© Map provider", attribution.entries[0].label)
+        assertEquals("https://example.com/provider", attribution.entries[0].url)
+        assertEquals("Additional data source", attribution.entries[2].label)
+        assertEquals(null, attribution.entries[2].url)
+    }
+
+    @Test
+    fun attributionRequiresAtLeastOneEntryAndNonBlankLabels() {
+        assertFailsWith<IllegalArgumentException> { Attribution(emptyList()) }
+        assertFailsWith<IllegalArgumentException> { Attribution(listOf(AttributionEntry(" "))) }
     }
 
     @Test

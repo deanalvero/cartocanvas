@@ -125,7 +125,7 @@ private fun MapCanvasSession(
 ) {
     val canEdit = editing && !map.isDefault
 
-    val camera = rememberCameraState(initial.camera)
+    val camera = rememberCameraState(initial.camera, tileSource = DemoOsmTiles)
     val editor = rememberShapeEditorState()
     var shapes by remember { mutableStateOf(initial.shapes) }
     val latestShapes by rememberUpdatedState(shapes)

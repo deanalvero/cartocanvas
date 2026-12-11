@@ -5,18 +5,31 @@ A Kotlin Multiplatform + Compose Multiplatform map canvas (Android, iOS, Desktop
 A map that only displays things never links the editor:
 
 ```kotlin
-val camera = rememberCameraState(CameraPosition(GeoCoordinate(30.36, -97.74), zoom = 16.5))
-
+val camera = rememberCameraState(
+  initialPosition = CameraPosition(
+    center = GeoCoordinate(
+      latitude = 30.36,
+      longitude = -97.74
+    ),
+    zoom = 16.5
+  )
+)
+val tileLoader = KtorTileLoader()
 CartoCanvas(camera, Modifier.fillMaxSize()) {
-    TileLayer(OsmTileSource(userAgent = "MyApp/1.0 (me@example.com)"), tileLoader)
-    ShapeLayer(shapes)                                             // List<Shape3D>, owned by you
-    if (editing) ShapeEditorLayer(shapes, editor, onEdit, newId)
+  TileLayer(
+    source = OsmTileSource(userAgent = "YourAppNameHere/1.0"),
+    loader = tileLoader
+  )
+  // optional: ShapeLayer(shapes = shapes)
+  // optional: if (editing) ShapeEditorLayer(shapes, editor, onEdit, newId)
 }
 ```
 
 Custom shapes implement one method (`Geometry3D.createMesh()`), custom looks implement `ShapeRenderer`.
 
 Identify your app with its own User-Agent (`OsmTileSource` requires one) and do not ship a heavily used app on it.
+
+This is intended for personal apps. If you have a heavily used app, check out other OSM-based tile providers.
 
 ### Library tests
 

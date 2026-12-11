@@ -22,6 +22,8 @@ import io.github.deanalvero.cartocanvas.core.ScreenPoint
 import io.github.deanalvero.cartocanvas.core.WebMercatorProjection
 import kotlin.math.ln
 
+public const val DEFAULT_EXTRA_ZOOM_LEVELS: Int = 4
+
 @Stable
 public class CameraState(
     initialPosition: CameraPosition,
@@ -91,8 +93,24 @@ public class CameraState(
 @Composable
 public fun rememberCameraState(
     initialPosition: CameraPosition,
-    zoomRange: ClosedFloatingPointRange<Double> = CameraState.DefaultZoomRange,
-): CameraState = rememberSaveable(saver = CameraState.Saver) { CameraState(initialPosition, zoomRange) }
+    zoomRange: ClosedFloatingPointRange<Double> = CameraState.DefaultZoomRange
+): CameraState = rememberSaveable(zoomRange, saver = CameraState.Saver) {
+    CameraState(initialPosition, zoomRange)
+}
+
+@Composable
+public fun rememberCameraState(
+    initialPosition: CameraPosition,
+    tileSource: TileSource,
+    extraZoomLevels: Int = DEFAULT_EXTRA_ZOOM_LEVELS,
+    minimumZoom: Double = CameraState.DefaultZoomRange.start
+): CameraState = rememberCameraState(
+    initialPosition = initialPosition,
+    zoomRange = tileSource.cameraZoomRange(
+        extraZoomLevels = extraZoomLevels,
+        minimumZoom = minimumZoom
+    )
+)
 
 @Immutable
 public data class CameraGestures(
