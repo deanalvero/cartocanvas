@@ -2,7 +2,13 @@
 
 A Kotlin Multiplatform + Compose Multiplatform map canvas (Android, iOS, Desktop, Web) that draws OpenStreetMap raster tiles and 3D shapes with Compose.
 
-A map that only displays things never links the editor:
+## Dependency
+Add the dependency to your build.gradle. Replace version with what is available [here](https://central.sonatype.com/artifact/io.github.deanalvero/cartocanvas/versions).
+```
+implementation("io.github.deanalvero:cartocanvas:<version>")
+```
+
+## Usage
 
 ```kotlin
 val camera = rememberCameraState(
@@ -64,3 +70,5 @@ Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
 - iOS tests: `./gradlew :sample:shared:iosSimulatorArm64Test`
 
 ---
+## Notes
+Enjoy!
